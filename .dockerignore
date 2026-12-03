@@ -1,0 +1,10 @@
+node_modules
+dist
+.angular
+.git
+.vscode
+.claude
+Claude outputs
+Dockerfile
+.dockerignore
+*.md

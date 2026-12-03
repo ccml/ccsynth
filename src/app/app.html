@@ -1,0 +1,24 @@
+<main class="shell">
+  @defer (on immediate) {
+    <app-synth-scene class="scene" />
+  } @placeholder {
+    <div class="message">Chargement du rendu 3D…</div>
+  } @error {
+    <div class="message">Impossible de charger le rendu 3D (WebGL requis).</div>
+  }
+
+  <app-control-bar class="toolbar" />
+
+  @if (!engine.running()) {
+    <div class="power">
+      <button type="button" (click)="powerOn()">Allumer le synthé</button>
+      <p>Le navigateur exige une action de votre part avant de produire du son et d’accéder au MIDI.</p>
+    </div>
+  }
+
+  <footer class="help">
+    Glisser verticalement sur un potentiomètre (Maj = fin) · molette · double-clic = valeur par défaut ·
+    clic sur un sélecteur = option suivante · clavier PC : rangées Z/W–M et Q/A–I, flèches ←/→ = octave ·
+    MIDI Learn : cliquer un potentiomètre puis tourner un knob du clavier (Échap = terminer)
+  </footer>
+</main>

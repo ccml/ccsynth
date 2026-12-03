@@ -1,0 +1,50 @@
+<section class="bar" aria-label="Contrôles">
+  <div class="group">
+    <span class="led" [class.on]="midi.status() === 'ready'"></span>
+    <span class="status">{{ statusLabel() }}</span>
+    @if (midi.status() === 'ready') {
+      <select aria-label="Entrée MIDI" [value]="midi.selectedInputId()" (change)="selectInput($event)">
+        <option [value]="allInputs">Toutes les entrées</option>
+        @for (input of midi.inputs(); track input.id) {
+          <option [value]="input.id" [disabled]="!input.connected">{{ input.name }}</option>
+        }
+      </select>
+    } @else if (midi.status() !== 'unsupported') {
+      <button type="button" (click)="connectMidi()">Connecter MIDI</button>
+    }
+  </div>
+
+  <div class="group">
+    <button type="button" [class.active]="mapping.learning()" [attr.aria-pressed]="mapping.learning()" (click)="mapping.toggleLearning()"
+      title="Cliquer un potentiomètre puis tourner un knob du clavier MIDI">
+      MIDI Learn
+    </button>
+    @if (mapping.learning()) {
+      <button type="button" [disabled]="!mapping.learnTarget()" (click)="mapping.clearTarget()">Dissocier</button>
+      <button type="button" (click)="mapping.restoreDefaults()">Défaut</button>
+      <button type="button" class="danger" (click)="mapping.clearAll()">Tout effacer</button>
+    }
+  </div>
+
+  <div class="group">
+    <span class="label">Clavier PC</span>
+    <button type="button" aria-label="Octave inférieure" (click)="keyboard.shiftOctave(-1)">−</button>
+    <span class="value">{{ octaveRange() }}</span>
+    <button type="button" aria-label="Octave supérieure" (click)="keyboard.shiftOctave(1)">+</button>
+  </div>
+
+  <div class="group">
+    <span class="label">Preset</span>
+    <select aria-label="Preset" [value]="store.preset()?.id ?? ''" (change)="selectPreset($event)">
+      <option value="" disabled>—</option>
+      @for (preset of presets; track preset.id) {
+        <option [value]="preset.id">{{ preset.name }}</option>
+      }
+    </select>
+    @if (store.modified()) {
+      <span class="modified" title="Le patch a été modifié depuis le chargement du preset">modifié</span>
+    }
+    <button type="button" (click)="resetPatch()">Init patch</button>
+    <button type="button" class="danger" (click)="panic()">Panic</button>
+  </div>
+</section>
