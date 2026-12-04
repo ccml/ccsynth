@@ -39,6 +39,16 @@ src/app/
     knob-2d.component.ts   Potentiomètre SVG (souris, tactile, clavier, lecteur d'écran)
     keyboard-2d.component.ts  Clavier 4 octaves multi-touch avec glissando
   core/ui/panel-display.service.ts  Texte de l'afficheur et mode de vue 2D/3D (communs aux deux rendus)
+  core/audio/              AudioContext partagé, bus de sortie du synthé analogique
+  core/workspace/          Écran affiché (analogique / modulaire)
+  core/midi/midi-routing*  Routage des entrées MIDI vers les synthés
+  core/modular/
+    modular-defs.ts        Catalogue des modules (réglages, ports, polyphonie, disposition)
+    modular-patch*.ts      Patch (fonctions pures testées) et store persistant
+    modular-runtimes.ts    Implémentation Web Audio de chaque module, par voix
+    modular-engine.service.ts  Synchronise le patch avec le graphe audio
+  modular/                 Écran du rack : modules, câbles SVG, oscilloscope, clavier
+public/worklets/           Processeurs AudioWorklet (ADSR, S&H, séquenceur)
   ui/control-bar.*         Barre HTML : entrée MIDI, octave, init, panic
 ```
 
@@ -69,6 +79,29 @@ Menu « Preset » de la barre : Piano électrique, Orgue, Guitare pincée, Basse
 ### MIDI learn
 
 Bouton « MIDI Learn » : cliquer un potentiomètre 3D (anneau orange), puis tourner un knob du clavier MIDI ; l'association apparaît sur l'afficheur (anneau vert = potentiomètre associé). Un knob ne pilote qu'un potentiomètre et inversement. « Dissocier » retire l'association du potentiomètre choisi, « Défaut » restaure CC7/71/74, Échap ou un nouveau clic sur le bouton termine. Les associations sont sauvegardées dans le navigateur et priment sur les CC standards (molette, sustain). Les knobs doivent envoyer des CC absolus (0–127).
+
+## Synthé modulaire
+
+Onglets « Analogique / Modulaire » de la barre : les deux synthés tournent en même temps, l'écran choisi est mémorisé. Le modulaire est un rack 2D de modules reliés par des câbles :
+
+| Module | Rôle |
+|---|---|
+| MIDI → CV | Notes du clavier en V/OCT, GATE, VEL, MOD ; VOICES règle la polyphonie (1 à 8) |
+| VCO, NOISE, LFO | Sources (LFO : sorties bipolaire et unipolaire) |
+| VCF, VCA, MIXER | Filtre LP/HP/BP (CV, suivi de clavier), amplificateur, mélangeur 4 voies |
+| ADSR, S & H, SEQUENCER | Enveloppe, échantillonneur-bloqueur, séquenceur 8 pas (AudioWorklets) |
+| DELAY, REVERB | Effets |
+| SCOPE, OUTPUT | Oscilloscope, sortie stéréo (R libre : L des deux côtés) |
+| ANALOG IN | Sortie du synthé analogique |
+
+- **Câbler** : glisser d'une sortie vers une entrée (ou l'inverse). Une entrée ne reçoit qu'un câble ; tirer un câble depuis son entrée le déplace, le lâcher dans le vide le retire. Couleurs : orange = audio, violet = hauteur, jaune = gate, turquoise = CV.
+- **Polyphonie** façon VCV Rack : chaque module prend le nombre de voix de ses entrées (badge « 6× ») ; un câble polyphonique vers un module mono (delay, reverb, sortie…) somme les voix.
+- **ANALOG IN** : tant qu'il est câblé, le synthé analogique ne sort plus directement mais passe par le patch.
+- Modules déplacés par leur titre, retirés par « × », patch sauvegardé dans le navigateur. « Patch par défaut » recharge un patch soustractif complet.
+
+## Entrées MIDI
+
+Toutes les entrées sont écoutées. Le menu des entrées MIDI de la barre route chaque clavier vers l'écran affiché (par défaut), l'analogique, le modulaire, les deux, ou l'ignore (mémorisé par entrée). Un Note Off va toujours au synthé qui a reçu la note. Le clavier PC joue le synthé de l'écran affiché ; « Panic » coupe les deux.
 
 ## Vue 2D
 

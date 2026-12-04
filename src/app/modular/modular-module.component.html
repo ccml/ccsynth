@@ -1,0 +1,104 @@
+<header class="header" data-handle [title]="def().description">
+  <span class="title">{{ def().title }}</span>
+  @if (channels() > 1) {
+    <span class="poly" [title]="channels() + ' voix'">{{ channels() }}×</span>
+  }
+  <button
+    type="button"
+    class="remove"
+    aria-label="Retirer le module"
+    title="Retirer le module"
+    (pointerdown)="$event.stopPropagation()"
+    (click)="remove.emit()"
+  >
+    ×
+  </button>
+</header>
+
+@for (param of def().params; track param.id) {
+  <app-knob-2d
+    class="knob"
+    size="sm"
+    [style.left.px]="layout().knobs[param.id].x"
+    [style.top.px]="layout().knobs[param.id].y"
+    [desc]="param"
+    [normalized]="normalized(param)"
+    [accent]="def().accent"
+    [sectionTitle]="def().title"
+    (valueChange)="setParam(param, $event)"
+    (reset)="resetParam(param)"
+  />
+}
+
+@if (layout().display; as display) {
+  <div class="display" [style.top.px]="display.y" [style.height.px]="display.height">
+    @switch (module().kind) {
+      @case ('scope') {
+        <app-scope-display
+          class="scope"
+          [moduleId]="module().id"
+          [scale]="module().params['scale']"
+        />
+      }
+      @case ('seq') {
+        <div class="steps">
+          @for (i of steps; track i) {
+            <span class="step" [class.on]="step() === i" [class.off]="i >= seqLength()"></span>
+          }
+        </div>
+      }
+    }
+  </div>
+}
+
+@if (def().inputs.length) {
+  <div
+    class="band inputs"
+    [style.top.px]="layout().inputsTop"
+    [style.height.px]="
+      (def().outputs.length ? layout().outputsTop - 4 : layout().height - 4) - layout().inputsTop
+    "
+  ></div>
+}
+@if (def().outputs.length) {
+  <div
+    class="band outputs"
+    [style.top.px]="layout().outputsTop"
+    [style.height.px]="layout().height - 4 - layout().outputsTop"
+  ></div>
+}
+
+@for (port of def().inputs; track port.id) {
+  <div
+    class="jack"
+    data-jack
+    data-direction="in"
+    [attr.data-port]="port.id"
+    [class.connected]="connected().has('in:' + port.id)"
+    [style.--jack]="color(port)"
+    [style.left.px]="jack(port, 'in').x"
+    [style.top.px]="jack(port, 'in').y"
+    [attr.aria-label]="def().title + ' entrée ' + port.label"
+    role="button"
+  >
+    <span class="hole"></span>
+    <span class="jack-label">{{ port.label }}</span>
+  </div>
+}
+@for (port of def().outputs; track port.id) {
+  <div
+    class="jack out"
+    data-jack
+    data-direction="out"
+    [attr.data-port]="port.id"
+    [class.connected]="connected().has('out:' + port.id)"
+    [style.--jack]="color(port)"
+    [style.left.px]="jack(port, 'out').x"
+    [style.top.px]="jack(port, 'out').y"
+    [attr.aria-label]="def().title + ' sortie ' + port.label"
+    role="button"
+  >
+    <span class="hole"></span>
+    <span class="jack-label">{{ port.label }}</span>
+  </div>
+}

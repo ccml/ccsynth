@@ -23,7 +23,7 @@ export class SynthPatchStore {
   /** Dernier preset chargé (null après « Init patch »). */
   readonly preset = computed<SynthPreset | null>(() => {
     const id = this._presetId();
-    return id ? PRESET_INDEX[id] ?? null : null;
+    return id ? (PRESET_INDEX[id] ?? null) : null;
   });
   /** Le patch courant s'écarte du preset chargé. */
   readonly modified = computed(() => {

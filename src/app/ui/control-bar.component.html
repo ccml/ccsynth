@@ -1,28 +1,38 @@
 <section class="bar" aria-label="Contrôles">
   <div class="group">
-    <span class="led" [class.on]="midi.status() === 'ready'"></span>
-    <span class="status">{{ statusLabel() }}</span>
-    @if (midi.status() === 'ready') {
-      <select aria-label="Entrée MIDI" [value]="midi.selectedInputId()" (change)="selectInput($event)">
-        <option [value]="allInputs">Toutes les entrées</option>
-        @for (input of midi.inputs(); track input.id) {
-          <option [value]="input.id" [disabled]="!input.connected">{{ input.name }}</option>
-        }
-      </select>
-    } @else if (midi.status() !== 'unsupported') {
-      <button type="button" (click)="connectMidi()">Connecter MIDI</button>
-    }
+    <div class="segmented tabs" role="tablist" aria-label="Instrument">
+      <button type="button" role="tab" [class.active]="workspace.screen() === 'analog'"
+        [attr.aria-selected]="workspace.screen() === 'analog'" (click)="show('analog')">Analogique</button>
+      <button type="button" role="tab" [class.active]="workspace.screen() === 'modular'"
+        [attr.aria-selected]="workspace.screen() === 'modular'" (click)="show('modular')">Modulaire</button>
+    </div>
   </div>
 
   <div class="group">
-    <button type="button" [class.active]="mapping.learning()" [attr.aria-pressed]="mapping.learning()" (click)="mapping.toggleLearning()"
-      title="Cliquer un potentiomètre puis tourner un knob du clavier MIDI">
-      MIDI Learn
-    </button>
-    @if (mapping.learning()) {
-      <button type="button" [disabled]="!mapping.learnTarget()" (click)="mapping.clearTarget()">Dissocier</button>
-      <button type="button" (click)="mapping.restoreDefaults()">Défaut</button>
-      <button type="button" class="danger" (click)="mapping.clearAll()">Tout effacer</button>
+    <span class="led" [class.on]="midi.status() === 'ready'"></span>
+    @if (midi.status() === 'ready' && midi.inputs().length > 0) {
+      <details class="routing">
+        <summary>{{ statusLabel() }}</summary>
+        <div class="popover" role="group" aria-label="Routage des entrées MIDI">
+          <p class="hint">Chaque clavier joue le synthé choisi.</p>
+          @for (input of midi.inputs(); track input.id) {
+            <label class="route" [class.offline]="!input.connected">
+              <span class="name" [title]="input.manufacturer">{{ input.name }}</span>
+              <select [attr.aria-label]="'Destination de ' + input.name" [value]="routing.routeOf(input.id)"
+                (change)="setRoute(input.id, $event)">
+                @for (route of routes; track route.id) {
+                  <option [value]="route.id">{{ route.label }}</option>
+                }
+              </select>
+            </label>
+          }
+        </div>
+      </details>
+    } @else {
+      <span class="status">{{ statusLabel() }}</span>
+      @if (midi.status() !== 'unsupported' && midi.status() !== 'ready') {
+        <button type="button" (click)="connectMidi()">Connecter MIDI</button>
+      }
     }
   </div>
 
@@ -33,27 +43,55 @@
     <button type="button" aria-label="Octave supérieure" (click)="keyboard.shiftOctave(1)">+</button>
   </div>
 
-  <div class="group">
-    <span class="label">Vue</span>
-    <div class="segmented" role="group" aria-label="Mode d’affichage">
-      <button type="button" [class.active]="panel.view() === '2d'" [attr.aria-pressed]="panel.view() === '2d'" (click)="panel.setView('2d')">2D</button>
-      <button type="button" [class.active]="panel.view() === '3d'" [attr.aria-pressed]="panel.view() === '3d'" [disabled]="!panel.webGl"
-        [title]="panel.webGl ? 'Rendu 3D (Babylon.js)' : 'WebGL indisponible sur ce navigateur'" (click)="panel.setView('3d')">3D</button>
+  @if (workspace.screen() === 'analog') {
+    <div class="group">
+      <button type="button" [class.active]="mapping.learning()" [attr.aria-pressed]="mapping.learning()" (click)="mapping.toggleLearning()"
+        title="Cliquer un potentiomètre puis tourner un knob du clavier MIDI">
+        MIDI Learn
+      </button>
+      @if (mapping.learning()) {
+        <button type="button" [disabled]="!mapping.learnTarget()" (click)="mapping.clearTarget()">Dissocier</button>
+        <button type="button" (click)="mapping.restoreDefaults()">Défaut</button>
+        <button type="button" class="danger" (click)="mapping.clearAll()">Tout effacer</button>
+      }
     </div>
-  </div>
+
+    <div class="group">
+      <span class="label">Vue</span>
+      <div class="segmented" role="group" aria-label="Mode d’affichage">
+        <button type="button" [class.active]="panel.view() === '2d'" [attr.aria-pressed]="panel.view() === '2d'" (click)="panel.setView('2d')">2D</button>
+        <button type="button" [class.active]="panel.view() === '3d'" [attr.aria-pressed]="panel.view() === '3d'" [disabled]="!panel.webGl"
+          [title]="panel.webGl ? 'Rendu 3D (Babylon.js)' : 'WebGL indisponible sur ce navigateur'" (click)="panel.setView('3d')">3D</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <span class="label">Preset</span>
+      <select aria-label="Preset" [value]="store.preset()?.id ?? ''" (change)="selectPreset($event)">
+        <option value="" disabled>—</option>
+        @for (preset of presets; track preset.id) {
+          <option [value]="preset.id">{{ preset.name }}</option>
+        }
+      </select>
+      @if (store.modified()) {
+        <span class="modified" title="Le patch a été modifié depuis le chargement du preset">modifié</span>
+      }
+      <button type="button" (click)="resetPatch()">Init patch</button>
+    </div>
+  } @else {
+    <div class="group">
+      <select aria-label="Ajouter un module" (change)="addModule($event)">
+        <option value="" selected>+ Ajouter un module…</option>
+        @for (def of moduleDefs; track def.kind) {
+          <option [value]="def.kind" [title]="def.description">{{ def.title }}</option>
+        }
+      </select>
+      <button type="button" (click)="modular.loadDefault()" title="Recharger le patch de démarrage">Patch par défaut</button>
+      <button type="button" class="danger" (click)="modular.clear()">Vider le rack</button>
+    </div>
+  }
 
   <div class="group">
-    <span class="label">Preset</span>
-    <select aria-label="Preset" [value]="store.preset()?.id ?? ''" (change)="selectPreset($event)">
-      <option value="" disabled>—</option>
-      @for (preset of presets; track preset.id) {
-        <option [value]="preset.id">{{ preset.name }}</option>
-      }
-    </select>
-    @if (store.modified()) {
-      <span class="modified" title="Le patch a été modifié depuis le chargement du preset">modifié</span>
-    }
-    <button type="button" (click)="resetPatch()">Init patch</button>
-    <button type="button" class="danger" (click)="panic()">Panic</button>
+    <button type="button" class="danger" (click)="panic()" title="Coupe toutes les notes des deux synthés">Panic</button>
   </div>
 </section>

@@ -2,7 +2,12 @@ import { parseMidiMessage } from './midi-message';
 
 describe('parseMidiMessage', () => {
   it('décode un Note On', () => {
-    expect(parseMidiMessage([0x91, 60, 127])).toEqual({ type: 'noteOn', channel: 2, note: 60, velocity: 1 });
+    expect(parseMidiMessage([0x91, 60, 127])).toEqual({
+      type: 'noteOn',
+      channel: 2,
+      note: 60,
+      velocity: 1,
+    });
   });
 
   it('traite Note On vélocité 0 comme Note Off', () => {
@@ -10,7 +15,12 @@ describe('parseMidiMessage', () => {
   });
 
   it('décode un Control Change', () => {
-    expect(parseMidiMessage([0xb0, 1, 100])).toEqual({ type: 'controlChange', channel: 1, controller: 1, value: 100 });
+    expect(parseMidiMessage([0xb0, 1, 100])).toEqual({
+      type: 'controlChange',
+      channel: 1,
+      controller: 1,
+      value: 100,
+    });
   });
 
   it('décode un Program Change (2 octets)', () => {

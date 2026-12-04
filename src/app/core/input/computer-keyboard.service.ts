@@ -1,4 +1,7 @@
 import { DOCUMENT, DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { ModularPerformanceService } from '../modular/modular-performance.service';
+import { SynthId, WorkspaceService } from '../workspace/workspace.service';
+import { NotePerformer } from './note-performer';
 import { PerformanceService } from './performance.service';
 
 /**
@@ -7,8 +10,32 @@ import { PerformanceService } from './performance.service';
  * Rangée du bas = octave courante, rangée du haut = octave suivante.
  */
 const KEY_OFFSETS: Readonly<Record<string, number>> = {
-  KeyZ: 0, KeyS: 1, KeyX: 2, KeyD: 3, KeyC: 4, KeyV: 5, KeyG: 6, KeyB: 7, KeyH: 8, KeyN: 9, KeyJ: 10, KeyM: 11, Comma: 12,
-  KeyQ: 12, Digit2: 13, KeyW: 14, Digit3: 15, KeyE: 16, KeyR: 17, Digit5: 18, KeyT: 19, Digit6: 20, KeyY: 21, Digit7: 22, KeyU: 23, KeyI: 24,
+  KeyZ: 0,
+  KeyS: 1,
+  KeyX: 2,
+  KeyD: 3,
+  KeyC: 4,
+  KeyV: 5,
+  KeyG: 6,
+  KeyB: 7,
+  KeyH: 8,
+  KeyN: 9,
+  KeyJ: 10,
+  KeyM: 11,
+  Comma: 12,
+  KeyQ: 12,
+  Digit2: 13,
+  KeyW: 14,
+  Digit3: 15,
+  KeyE: 16,
+  KeyR: 17,
+  Digit5: 18,
+  KeyT: 19,
+  Digit6: 20,
+  KeyY: 21,
+  Digit7: 22,
+  KeyU: 23,
+  KeyI: 24,
 };
 
 const MIN_OCTAVE = 0;
@@ -17,8 +44,13 @@ const VELOCITY = 0.8;
 
 @Injectable({ providedIn: 'root' })
 export class ComputerKeyboardService {
-  private readonly performance = inject(PerformanceService);
-  private readonly pressed = new Map<string, number>();
+  private readonly workspace = inject(WorkspaceService);
+  private readonly performers: Readonly<Record<SynthId, NotePerformer>> = {
+    analog: inject(PerformanceService),
+    modular: inject(ModularPerformanceService),
+  };
+  /** Touche -> note jouée et synthé qui la joue (celui de l'écran affiché). */
+  private readonly pressed = new Map<string, { note: number; target: NotePerformer }>();
   private readonly _octave = signal(3);
   /** Octave de la rangée du bas (3 => la touche Z/W joue C3 = MIDI 48). */
   readonly octave = this._octave.asReadonly();
@@ -67,26 +99,30 @@ export class ComputerKeyboardService {
       return;
     }
     const note = (this._octave() + 1) * 12 + offset;
-    this.pressed.set(e.code, note);
-    this.performance.noteOn(note, VELOCITY, 'computer');
+    const target = this.performers[this.workspace.screen()];
+    this.pressed.set(e.code, { note, target });
+    target.noteOn(note, VELOCITY, 'computer');
   }
 
   private onKeyUp(e: KeyboardEvent): void {
-    const note = this.pressed.get(e.code);
-    if (note !== undefined) {
+    const held = this.pressed.get(e.code);
+    if (held) {
       this.pressed.delete(e.code);
-      this.performance.noteOff(note, 'computer');
+      held.target.noteOff(held.note, 'computer');
     }
   }
 
   private releaseAll(): void {
-    for (const note of this.pressed.values()) {
-      this.performance.noteOff(note, 'computer');
+    for (const { note, target } of this.pressed.values()) {
+      target.noteOff(note, 'computer');
     }
     this.pressed.clear();
   }
 
   private isEditable(target: EventTarget | null): boolean {
-    return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName));
+    return (
+      target instanceof HTMLElement &&
+      (target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName))
+    );
   }
 }

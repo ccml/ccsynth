@@ -193,7 +193,15 @@ export class SynthStage {
   setLearnState(state: LearnState): void {
     this.learning = state.active;
     for (const [key, knob] of this.knobs) {
-      knob.setLearnState(!state.active ? 'off' : key === state.target ? 'target' : state.mapped.has(key) ? 'mapped' : 'free');
+      knob.setLearnState(
+        !state.active
+          ? 'off'
+          : key === state.target
+            ? 'target'
+            : state.mapped.has(key)
+              ? 'mapped'
+              : 'free',
+      );
     }
   }
 
@@ -235,7 +243,14 @@ export class SynthStage {
   // --- Construction de la scène ---------------------------------------------
 
   private createCamera(): ArcRotateCamera {
-    const camera = new ArcRotateCamera('camera', -Math.PI / 2, 0.92, 14, new Vector3(0, 0.6, -0.1), this.scene);
+    const camera = new ArcRotateCamera(
+      'camera',
+      -Math.PI / 2,
+      0.92,
+      14,
+      new Vector3(0, 0.6, -0.1),
+      this.scene,
+    );
     camera.lowerRadiusLimit = 7;
     camera.upperRadiusLimit = 26;
     camera.lowerBetaLimit = 0.25;
@@ -265,7 +280,11 @@ export class SynthStage {
     return shadows;
   }
 
-  private material(name: string, diffuse: string, options: { specular?: number; emissive?: string; roughness?: number } = {}) {
+  private material(
+    name: string,
+    diffuse: string,
+    options: { specular?: number; emissive?: string; roughness?: number } = {},
+  ) {
     const mat = new StandardMaterial(name, this.scene);
     mat.diffuseColor = Color3.FromHexString(diffuse);
     mat.specularColor = new Color3(1, 1, 1).scale(options.specular ?? 0.15);
@@ -283,7 +302,11 @@ export class SynthStage {
 
     const wood = this.material('wood', '#5a321b', { specular: 0.2, roughness: 24 });
     const cheeks = [-1, 1].map((side) => {
-      const cheek = CreateBox(`cheek:${side}`, { width: 0.4, height: 1.9, depth: CASE_D + 0.1 }, this.scene);
+      const cheek = CreateBox(
+        `cheek:${side}`,
+        { width: 0.4, height: 1.9, depth: CASE_D + 0.1 },
+        this.scene,
+      );
       cheek.position.set(side * (CASE_W / 2 + 0.2), 0.95, 0);
       cheek.material = wood;
       return cheek;
@@ -301,7 +324,11 @@ export class SynthStage {
     node.position.set(0, 1.1, 1.8);
     node.rotation.x = PANEL_TILT;
 
-    const housing = CreateBox('panel:housing', { width: PANEL_W + 0.1, height: 1.4, depth: PANEL_D + 0.1 }, this.scene);
+    const housing = CreateBox(
+      'panel:housing',
+      { width: PANEL_W + 0.1, height: 1.4, depth: PANEL_D + 0.1 },
+      this.scene,
+    );
     housing.parent = node;
     housing.position.y = -0.71;
     housing.material = this.material('housing', '#1a1b20', { specular: 0.2 });
@@ -309,7 +336,12 @@ export class SynthStage {
 
     const sections = this.computeSections();
     const layout = this.computeLayout(sections);
-    const texture = new DynamicTexture('panel:tex', { width: PANEL_TEX_W, height: PANEL_TEX_H }, this.scene, true);
+    const texture = new DynamicTexture(
+      'panel:tex',
+      { width: PANEL_TEX_W, height: PANEL_TEX_H },
+      this.scene,
+      true,
+    );
     texture.anisotropicFilteringLevel = 8;
     this.drawPanel(texture, sections, layout);
 
@@ -335,7 +367,10 @@ export class SynthStage {
         skirt = this.material(`skirt:${item.accent}`, item.accent, { specular: 0.3 });
         skirts.set(item.accent, skirt);
       }
-      const knob = new Knob(this.scene, item.desc, node, item.x, item.z, { ...knobMaterials, skirt });
+      const knob = new Knob(this.scene, item.desc, node, item.x, item.z, {
+        ...knobMaterials,
+        skirt,
+      });
       this.knobs.set(item.desc.key, knob);
     }
     return [housing, face];
@@ -370,7 +405,11 @@ export class SynthStage {
     return { x: out.x + out.width / 2, width: out.width - 0.12, ledX: out.x + 2 * COL_W };
   }
 
-  private drawPanel(texture: DynamicTexture, sections: SectionLayout[], layout: KnobLayout[]): void {
+  private drawPanel(
+    texture: DynamicTexture,
+    sections: SectionLayout[],
+    layout: KnobLayout[],
+  ): void {
     const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
     const px = (x: number) => (x + PANEL_W / 2) * PX_PER_UNIT;
     const py = (z: number) => (PANEL_D / 2 - z) * PX_PER_UNIT;
@@ -441,15 +480,26 @@ export class SynthStage {
     return new Keyboard3D(this.scene, node, PANEL_W - 0.2, {
       white: this.material('key:white', '#efece3', { specular: 0.35, roughness: 64 }),
       black: this.material('key:black', '#141416', { specular: 0.5, roughness: 96 }),
-      whitePressed: this.material('key:white:on', '#ffd2b0', { emissive: '#ff7a2e', specular: 0.3 }),
-      blackPressed: this.material('key:black:on', '#3a2316', { emissive: '#ff7a2e', specular: 0.3 }),
+      whitePressed: this.material('key:white:on', '#ffd2b0', {
+        emissive: '#ff7a2e',
+        specular: 0.3,
+      }),
+      blackPressed: this.material('key:black:on', '#3a2316', {
+        emissive: '#ff7a2e',
+        specular: 0.3,
+      }),
     });
   }
 
   private createLcd(glow: GlowLayer): DynamicTexture {
     const { x, width } = this.outputArea();
     const height = 0.62;
-    const texture = new DynamicTexture('lcd:tex', { width: 1024, height: Math.round((1024 * height) / width) }, this.scene, true);
+    const texture = new DynamicTexture(
+      'lcd:tex',
+      { width: 1024, height: Math.round((1024 * height) / width) },
+      this.scene,
+      true,
+    );
     const screen = CreatePlane('lcd', { width, height }, this.scene);
     screen.parent = this.panelNode;
     screen.position.set(x, 0.045, ROW_Z[1] - 0.05);
@@ -462,7 +512,11 @@ export class SynthStage {
     screen.isPickable = false;
     glow.addExcludedMesh(screen);
 
-    const bezel = CreateBox('lcd:bezel', { width: width + 0.08, height: height + 0.08, depth: 0.04 }, this.scene);
+    const bezel = CreateBox(
+      'lcd:bezel',
+      { width: width + 0.08, height: height + 0.08, depth: 0.04 },
+      this.scene,
+    );
     bezel.parent = screen;
     bezel.position.z = 0.021;
     bezel.material = this.material('bezel', '#0d0d10', { specular: 0.4 });
@@ -484,7 +538,12 @@ export class SynthStage {
     const depth = STRIP_Z_BACK - STRIP_Z_FRONT;
     const texW = 2048;
     const texH = Math.round((texW * depth) / PANEL_W);
-    const texture = new DynamicTexture('strip:tex', { width: texW, height: texH }, this.scene, true);
+    const texture = new DynamicTexture(
+      'strip:tex',
+      { width: texW, height: texH },
+      this.scene,
+      true,
+    );
     const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
     ctx.fillStyle = '#25262c';
     ctx.fillRect(0, 0, texW, texH);
@@ -545,7 +604,11 @@ export class SynthStage {
   }
 
   private pickAt(event: PointerEvent): { knob?: ParamKey; note?: number } {
-    const pick = this.scene.pick(event.offsetX, event.offsetY, (m) => m.isPickable && m.metadata != null);
+    const pick = this.scene.pick(
+      event.offsetX,
+      event.offsetY,
+      (m) => m.isPickable && m.metadata != null,
+    );
     const metadata = pick?.pickedMesh?.metadata as Partial<KnobMetadata & KeyMetadata> | undefined;
     return { knob: metadata?.paramKey, note: metadata?.note };
   }
@@ -562,13 +625,23 @@ export class SynthStage {
     if (target.knob && this.patch) {
       const key = target.knob;
       const now = performance.now();
-      if (this.lastKnobDown?.key === key && now - this.lastKnobDown.time < DOUBLE_CLICK_MS && PARAM_INDEX[key].kind === 'continuous') {
+      if (
+        this.lastKnobDown?.key === key &&
+        now - this.lastKnobDown.time < DOUBLE_CLICK_MS &&
+        PARAM_INDEX[key].kind === 'continuous'
+      ) {
         this.callbacks.onParamReset(key);
         this.lastKnobDown = undefined;
         return true;
       }
       this.lastKnobDown = { key, time: now };
-      this.drag = { key, pointerId: event.pointerId, lastY: event.clientY, travel: 0, value: toNormalized(PARAM_INDEX[key], this.patch[key]) };
+      this.drag = {
+        key,
+        pointerId: event.pointerId,
+        lastY: event.clientY,
+        travel: 0,
+        value: toNormalized(PARAM_INDEX[key], this.patch[key]),
+      };
       this.capture(event);
       return true;
     }
@@ -588,7 +661,12 @@ export class SynthStage {
       const dy = drag.lastY - event.clientY;
       drag.lastY = event.clientY;
       drag.travel += Math.abs(dy);
-      const sensitivity = desc.kind === 'stepped' ? STEPPED_DRAG_SENSITIVITY : event.shiftKey ? FINE_DRAG_SENSITIVITY : DRAG_SENSITIVITY;
+      const sensitivity =
+        desc.kind === 'stepped'
+          ? STEPPED_DRAG_SENSITIVITY
+          : event.shiftKey
+            ? FINE_DRAG_SENSITIVITY
+            : DRAG_SENSITIVITY;
       drag.value = Math.min(1, Math.max(0, drag.value + dy * sensitivity));
       this.callbacks.onParamChange(drag.key, drag.value);
       return true;
@@ -605,7 +683,13 @@ export class SynthStage {
       return true;
     }
     const hover = this.pickAt(event);
-    this.canvas.style.cursor = hover.knob ? (this.learning ? 'crosshair' : 'ns-resize') : hover.note !== undefined ? 'pointer' : 'grab';
+    this.canvas.style.cursor = hover.knob
+      ? this.learning
+        ? 'crosshair'
+        : 'ns-resize'
+      : hover.note !== undefined
+        ? 'pointer'
+        : 'grab';
     return false;
   }
 
@@ -640,7 +724,8 @@ export class SynthStage {
     event.preventDefault();
     const desc = PARAM_INDEX[target.knob];
     const direction = event.deltaY < 0 ? 1 : -1;
-    const step = desc.kind === 'stepped' ? 1 / (desc.options.length - 1) : event.shiftKey ? 0.005 : 0.025;
+    const step =
+      desc.kind === 'stepped' ? 1 / (desc.options.length - 1) : event.shiftKey ? 0.005 : 0.025;
     const value = toNormalized(desc, this.patch[target.knob]) + direction * step;
     this.callbacks.onParamChange(target.knob, Math.min(1, Math.max(0, value)));
     return true;

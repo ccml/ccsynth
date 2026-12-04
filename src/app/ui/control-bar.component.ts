@@ -1,8 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ComputerKeyboardService } from '../core/input/computer-keyboard.service';
 import { PerformanceService } from '../core/input/performance.service';
-import { ALL_MIDI_INPUTS, MidiInputService } from '../core/midi/midi-input.service';
+import { MidiInputService } from '../core/midi/midi-input.service';
 import { MidiMappingService } from '../core/midi/midi-mapping.service';
+import { MIDI_ROUTES, isMidiRoute } from '../core/midi/midi-routing';
+import { MidiRoutingService } from '../core/midi/midi-routing.service';
+import { MODULE_DEFS, MODULE_KINDS, isModuleKind } from '../core/modular/modular-defs';
+import { ModularPatchStore } from '../core/modular/modular-patch.store';
+import { ModularPerformanceService } from '../core/modular/modular-performance.service';
+import { SynthId, WorkspaceService } from '../core/workspace/workspace.service';
 import { SynthPatchStore } from '../core/synth/synth-patch.store';
 import { PRESETS } from '../core/synth/synth-presets';
 import { PanelDisplayService } from '../core/ui/panel-display.service';
@@ -24,7 +30,12 @@ export class ControlBarComponent {
   protected readonly store = inject(SynthPatchStore);
   protected readonly panel = inject(PanelDisplayService);
   protected readonly presets = PRESETS;
-  protected readonly allInputs = ALL_MIDI_INPUTS;
+  protected readonly workspace = inject(WorkspaceService);
+  protected readonly routing = inject(MidiRoutingService);
+  protected readonly modular = inject(ModularPatchStore);
+  private readonly modularPerformance = inject(ModularPerformanceService);
+  protected readonly routes = MIDI_ROUTES;
+  protected readonly moduleDefs = MODULE_KINDS.map((kind) => MODULE_DEFS[kind]);
 
   protected readonly statusLabel = computed(() => {
     switch (this.midi.status()) {
@@ -38,7 +49,9 @@ export class ControlBarComponent {
         return 'MIDI inactif';
       case 'ready': {
         const count = this.midi.inputs().filter((i) => i.connected).length;
-        return count === 0 ? 'Aucun clavier détecté' : `${count} entrée${count > 1 ? 's' : ''} MIDI`;
+        return count === 0
+          ? 'Aucun clavier détecté'
+          : `${count} entrée${count > 1 ? 's' : ''} MIDI`;
       }
     }
   });
@@ -52,12 +65,30 @@ export class ControlBarComponent {
     void this.midi.connect();
   }
 
-  protected selectInput(event: Event): void {
-    this.midi.selectInput((event.target as HTMLSelectElement).value);
+  protected show(screen: SynthId): void {
+    this.mapping.setLearning(false);
+    this.workspace.show(screen);
+  }
+
+  protected setRoute(inputId: string, event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (isMidiRoute(value)) {
+      this.routing.setRoute(inputId, value);
+    }
+  }
+
+  protected addModule(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    if (isModuleKind(select.value)) {
+      this.modular.addModule(select.value);
+    }
+    select.value = '';
+    select.blur();
   }
 
   protected panic(): void {
     this.performance.panic();
+    this.modularPerformance.panic();
   }
 
   protected selectPreset(event: Event): void {

@@ -1,5 +1,11 @@
-<main class="shell" [class.flat]="view.view() === '2d'">
-  @if (view.view() === '3d') {
+<main class="shell" [class.flat]="flat()">
+  @if (workspace.screen() === 'modular') {
+    @defer (on immediate) {
+      <app-modular-screen class="modular" />
+    } @placeholder {
+      <div class="message">Chargement du synthé modulaire…</div>
+    }
+  } @else if (view.view() === '3d') {
     @defer (on immediate) {
       <app-synth-scene class="scene" />
     } @placeholder {
@@ -17,16 +23,22 @@
 
   <app-control-bar class="toolbar" />
 
-  @if (!engine.running()) {
+  @if (!audio.running()) {
     <div class="power">
-      <button type="button" (click)="powerOn()">Allumer le synthé</button>
+      <button type="button" (click)="powerOn()">Allumer les synthés</button>
       <p>Le navigateur exige une action de votre part avant de produire du son et d’accéder au MIDI.</p>
     </div>
   }
 
   <footer class="help">
-    Glisser verticalement sur un potentiomètre (Maj = fin) · molette · Tab + ↑/↓ en 2D · double-clic = valeur par défaut ·
-    clic sur un sélecteur = option suivante · clavier PC : rangées Z/W–M et Q/A–I, flèches ←/→ = octave ·
-    MIDI Learn : cliquer un potentiomètre puis tourner un knob du clavier (Échap = terminer)
+    @if (workspace.screen() === 'modular') {
+      Glisser d’un jack à l’autre pour câbler (sortie → entrée) · tirer un câble depuis son entrée pour le déplacer ou le
+      retirer · déplacer un module par son titre · ANALOG IN capte le synthé analogique · clavier PC : rangées Z/W–M et
+      Q/A–I, flèches ←/→ = octave
+    } @else {
+      Glisser verticalement sur un potentiomètre (Maj = fin) · molette · Tab + ↑/↓ en 2D · double-clic = valeur par défaut ·
+      clic sur un sélecteur = option suivante · clavier PC : rangées Z/W–M et Q/A–I, flèches ←/→ = octave ·
+      MIDI Learn : cliquer un potentiomètre puis tourner un knob du clavier (Échap = terminer)
+    }
   </footer>
 </main>

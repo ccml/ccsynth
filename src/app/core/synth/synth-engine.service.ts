@@ -1,4 +1,5 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
+import { AudioContextService } from '../audio/audio-context.service';
 import { SynthPatchStore } from './synth-patch.store';
 import { LFO_DESTINATIONS, LFO_WAVEFORMS, ParamKey, SynthPatch } from './synth-params';
 import { GlobalGraph, Voice, applyLfoWaveform, createRampDownWave } from './voice';
@@ -19,6 +20,7 @@ const MIX_HEADROOM = 0.3;
 @Injectable({ providedIn: 'root' })
 export class SynthEngine {
   private readonly store = inject(SynthPatchStore);
+  private readonly audio = inject(AudioContextService);
 
   private graph?: GlobalGraph;
   private appliedPatch?: SynthPatch;
@@ -43,13 +45,10 @@ export class SynthEngine {
 
   /** Doit être appelé suite à un geste utilisateur (politique autoplay). */
   async start(): Promise<void> {
+    const ctx = await this.audio.start();
     if (!this.graph) {
-      this.graph = this.buildGraph(new AudioContext({ latencyHint: 'interactive' }));
+      this.graph = this.buildGraph(ctx, this.audio.analogBus!);
       this.applyPatch(this.store.patch(), true);
-    }
-    const { ctx } = this.graph;
-    if (ctx.state !== 'running') {
-      await ctx.resume();
     }
     this._running.set(ctx.state === 'running');
   }
@@ -103,7 +102,11 @@ export class SynthEngine {
   /** @param value -1..1 */
   setPitchBend(value: number): void {
     if (this.graph) {
-      this.graph.bend.offset.setTargetAtTime(value * PITCH_BEND_RANGE, this.graph.ctx.currentTime, 0.005);
+      this.graph.bend.offset.setTargetAtTime(
+        value * PITCH_BEND_RANGE,
+        this.graph.ctx.currentTime,
+        0.005,
+      );
     }
   }
 
@@ -131,12 +134,18 @@ export class SynthEngine {
     voice.release(patch, fast);
   }
 
-  private buildGraph(ctx: AudioContext): GlobalGraph {
+  private buildGraph(ctx: AudioContext, output: AudioNode): GlobalGraph {
     const mix = new GainNode(ctx, { gain: MIX_HEADROOM });
     const tremolo = new GainNode(ctx, { gain: 1 });
     const master = new GainNode(ctx, { gain: 0 });
-    const limiter = new DynamicsCompressorNode(ctx, { threshold: -6, knee: 6, ratio: 12, attack: 0.003, release: 0.15 });
-    mix.connect(tremolo).connect(master).connect(limiter).connect(ctx.destination);
+    const limiter = new DynamicsCompressorNode(ctx, {
+      threshold: -6,
+      knee: 6,
+      ratio: 12,
+      attack: 0.003,
+      release: 0.15,
+    });
+    mix.connect(tremolo).connect(master).connect(limiter).connect(output);
 
     const lfo = new OscillatorNode(ctx, { frequency: 5 });
     const lfoToPitch = new GainNode(ctx, { gain: 0 });
@@ -150,13 +159,26 @@ export class SynthEngine {
     const bend = new ConstantSourceNode(ctx, { offset: 0 });
     bend.start();
 
-    return { ctx, mix, tremolo, master, lfo, lfoToPitch, lfoToFilter, lfoToAmp, bend, rampDownWave: createRampDownWave(ctx) };
+    return {
+      ctx,
+      mix,
+      tremolo,
+      master,
+      lfo,
+      lfoToPitch,
+      lfoToFilter,
+      lfoToAmp,
+      bend,
+      rampDownWave: createRampDownWave(ctx),
+    };
   }
 
   private applyPatch(patch: SynthPatch, force = false): void {
     const previous = this.appliedPatch;
     this.appliedPatch = patch;
-    const changed = (Object.keys(patch) as ParamKey[]).filter((k) => force || !previous || previous[k] !== patch[k]);
+    const changed = (Object.keys(patch) as ParamKey[]).filter(
+      (k) => force || !previous || previous[k] !== patch[k],
+    );
     if (changed.length === 0) {
       return;
     }
@@ -194,7 +216,11 @@ export class SynthEngine {
     const dest = LFO_DESTINATIONS[patch['lfo.dest']];
     const t = 0.02;
     graph.lfoToPitch.gain.setTargetAtTime(dest === 'pitch' ? depth * LFO_PITCH_RANGE : 0, now, t);
-    graph.lfoToFilter.gain.setTargetAtTime(dest === 'filter' ? depth * LFO_FILTER_RANGE : 0, now, t);
+    graph.lfoToFilter.gain.setTargetAtTime(
+      dest === 'filter' ? depth * LFO_FILTER_RANGE : 0,
+      now,
+      t,
+    );
     // Trémolo : le gain oscille entre 1 - depth et 1.
     const ampDepth = dest === 'amp' ? depth / 2 : 0;
     graph.lfoToAmp.gain.setTargetAtTime(ampDepth, now, t);

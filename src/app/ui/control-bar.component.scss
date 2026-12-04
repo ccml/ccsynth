@@ -100,3 +100,79 @@ button:disabled {
     }
   }
 }
+
+.tabs button {
+  font-weight: 600;
+  padding: 4px 14px;
+}
+
+.routing {
+  position: relative;
+
+  summary {
+    cursor: pointer;
+    color: #e8e8ec;
+    list-style: none;
+    padding: 4px 10px;
+    border: 1px solid #3a3d47;
+    border-radius: 6px;
+    background: #23252c;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: ' ▾';
+      color: #a9abb5;
+    }
+
+    &:hover {
+      border-color: #ff8a3d;
+    }
+  }
+
+  &[open] summary::after {
+    content: ' ▴';
+  }
+}
+
+.popover {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #16171c;
+  border: 1px solid #3a3d47;
+  border-radius: 8px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+
+.hint {
+  margin: 0;
+  color: #a9abb5;
+  font-size: 12px;
+}
+
+.route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &.offline .name {
+    color: #6b6d76;
+    text-decoration: line-through;
+  }
+}

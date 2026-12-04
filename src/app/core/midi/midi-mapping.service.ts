@@ -1,6 +1,13 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { ParamKey } from '../synth/synth-params';
-import { CcMapping, DEFAULT_CC_MAPPING, assignCc, isLearnableCc, parseCcMapping, unassignParam } from './midi-mapping';
+import {
+  CcMapping,
+  DEFAULT_CC_MAPPING,
+  assignCc,
+  isLearnableCc,
+  parseCcMapping,
+  unassignParam,
+} from './midi-mapping';
 
 const STORAGE_KEY = 'ccsynth.midi-mapping';
 

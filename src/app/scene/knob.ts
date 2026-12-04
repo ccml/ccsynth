@@ -51,7 +51,11 @@ export class Knob {
     root.parent = parent;
     root.position.set(x, 0, z);
 
-    const skirt = CreateCylinder(`${name}:skirt`, { diameter: KNOB_RADIUS * 2.25, height: 0.05, tessellation: 48 }, scene);
+    const skirt = CreateCylinder(
+      `${name}:skirt`,
+      { diameter: KNOB_RADIUS * 2.25, height: 0.05, tessellation: 48 },
+      scene,
+    );
     skirt.parent = root;
     skirt.position.y = 0.025;
     skirt.material = materials.skirt;
@@ -63,14 +67,23 @@ export class Knob {
     const bodyHeight = 0.26;
     const body = CreateCylinder(
       `${name}:body`,
-      { diameterTop: KNOB_RADIUS * 1.72, diameterBottom: KNOB_RADIUS * 2, height: bodyHeight, tessellation: 48 },
+      {
+        diameterTop: KNOB_RADIUS * 1.72,
+        diameterBottom: KNOB_RADIUS * 2,
+        height: bodyHeight,
+        tessellation: 48,
+      },
       scene,
     );
     body.parent = this.rotor;
     body.position.y = bodyHeight / 2;
     body.material = materials.body;
 
-    const cap = CreateCylinder(`${name}:cap`, { diameter: KNOB_RADIUS * 1.55, height: 0.02, tessellation: 48 }, scene);
+    const cap = CreateCylinder(
+      `${name}:cap`,
+      { diameter: KNOB_RADIUS * 1.55, height: 0.02, tessellation: 48 },
+      scene,
+    );
     cap.parent = this.rotor;
     cap.position.y = bodyHeight + 0.01;
     cap.material = materials.cap;
@@ -78,20 +91,32 @@ export class Knob {
     // Trait de repère : du centre au bord du capuchon, prolongé sur le flanc
     // pour rester lisible quelle que soit l'inclinaison de la caméra.
     const capRadius = KNOB_RADIUS * 0.775;
-    const indicator = CreateBox(`${name}:indicator`, { width: 0.06, height: 0.02, depth: capRadius * 0.85 }, scene);
+    const indicator = CreateBox(
+      `${name}:indicator`,
+      { width: 0.06, height: 0.02, depth: capRadius * 0.85 },
+      scene,
+    );
     indicator.parent = this.rotor;
     indicator.position.set(0, bodyHeight + 0.03, capRadius * 0.55);
     indicator.material = materials.indicator;
 
     // Le flanc est conique : on incline la barre pour qu'elle épouse la surface.
     const flankSlope = Math.atan((KNOB_RADIUS * 2 - KNOB_RADIUS * 1.72) / 2 / bodyHeight);
-    const flank = CreateBox(`${name}:indicator:flank`, { width: 0.06, height: bodyHeight * 0.9, depth: 0.02 }, scene);
+    const flank = CreateBox(
+      `${name}:indicator:flank`,
+      { width: 0.06, height: bodyHeight * 0.9, depth: 0.02 },
+      scene,
+    );
     flank.parent = this.rotor;
     flank.position.set(0, bodyHeight / 2, KNOB_RADIUS * 0.93 + 0.004);
     flank.rotation.x = flankSlope;
     flank.material = materials.indicator;
 
-    this.ring = CreateTorus(`${name}:learn`, { diameter: KNOB_RADIUS * 2.7, thickness: 0.035, tessellation: 48 }, scene);
+    this.ring = CreateTorus(
+      `${name}:learn`,
+      { diameter: KNOB_RADIUS * 2.7, thickness: 0.035, tessellation: 48 },
+      scene,
+    );
     this.ring.parent = root;
     this.ring.position.y = 0.02;
     this.ring.isPickable = false;
@@ -111,7 +136,8 @@ export class Knob {
     }
     this.learnState = state;
     this.ring.setEnabled(state === 'mapped' || state === 'target');
-    this.ring.material = state === 'target' ? this.materials.learnTarget : this.materials.learnMapped;
+    this.ring.material =
+      state === 'target' ? this.materials.learnTarget : this.materials.learnMapped;
   }
 
   setNormalized(normalized: number): void {

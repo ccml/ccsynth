@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { ParamDescriptor, formatParamValue, fromNormalized } from '../core/synth/synth-params';
+import { KnobSpec, formatParamValue, fromNormalized } from '../core/synth/synth-params';
 
 /** Course angulaire : 270°, de 7h à 5h (identique au rendu 3D). */
 const SWEEP_DEG = 270;
@@ -46,6 +46,7 @@ interface Drag {
 @Component({
   selector: 'app-knob-2d',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.sm]': "size() === 'sm'" },
   template: `
     <svg
       viewBox="-50 -50 100 100"
@@ -97,7 +98,9 @@ interface Drag {
   styleUrl: './knob-2d.component.scss',
 })
 export class Knob2dComponent {
-  readonly desc = input.required<ParamDescriptor>();
+  readonly desc = input.required<KnobSpec>();
+  /** 'sm' : potentiomètre compact des modules du synthé modulaire. */
+  readonly size = input<'md' | 'sm'>('md');
   /** Position normalisée [0..1]. */
   readonly normalized = input.required<number>();
   readonly accent = input('#ff8a3d');

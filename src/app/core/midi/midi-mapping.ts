@@ -12,7 +12,8 @@ export const DEFAULT_CC_MAPPING: CcMapping = {
 };
 
 /** Les CC 120..127 sont des messages de mode de canal : jamais assignables. */
-export const isLearnableCc = (controller: number) => Number.isInteger(controller) && controller >= 0 && controller < 120;
+export const isLearnableCc = (controller: number) =>
+  Number.isInteger(controller) && controller >= 0 && controller < 120;
 
 /**
  * Assigne un CC à un paramètre. Un CC pilote un seul paramètre et un
@@ -31,7 +32,9 @@ export function assignCc(mapping: CcMapping, controller: number, key: ParamKey):
 }
 
 export function unassignParam(mapping: CcMapping, key: ParamKey): CcMapping {
-  return Object.fromEntries(Object.entries(mapping).filter(([, param]) => param !== key)) as CcMapping;
+  return Object.fromEntries(
+    Object.entries(mapping).filter(([, param]) => param !== key),
+  ) as CcMapping;
 }
 
 export function ccForParam(mapping: CcMapping, key: ParamKey): number | undefined {

@@ -34,7 +34,12 @@ export class Keyboard3D {
   private readonly keys = new Map<number, KeyState>();
   private readonly pressed = new Set<number>();
 
-  constructor(scene: Scene, parent: TransformNode, width: number, private readonly materials: KeyMaterials) {
+  constructor(
+    scene: Scene,
+    parent: TransformNode,
+    width: number,
+    private readonly materials: KeyMaterials,
+  ) {
     let whiteCount = 0;
     for (let n = FIRST_NOTE; n <= LAST_NOTE; n++) {
       if (!isBlackKey(n)) whiteCount++;
@@ -52,7 +57,11 @@ export class Keyboard3D {
         mesh.position.set(x0 + whiteIndex * keyWidth, 0.25, WHITE_KEY_DEPTH / 2 - depth / 2);
         mesh.material = materials.black;
       } else {
-        mesh = CreateBox(`key:${note}`, { width: keyWidth * 0.94, height: 0.24, depth: WHITE_KEY_DEPTH }, scene);
+        mesh = CreateBox(
+          `key:${note}`,
+          { width: keyWidth * 0.94, height: 0.24, depth: WHITE_KEY_DEPTH },
+          scene,
+        );
         mesh.position.set(x0 + (whiteIndex + 0.5) * keyWidth, 0.12, 0);
         mesh.material = materials.white;
         whiteIndex++;
@@ -80,8 +89,12 @@ export class Keyboard3D {
       key.mesh.position.y = key.baseY - (on ? PRESS_DEPTH : 0);
       key.mesh.rotation.x = on ? -PRESS_TILT : 0;
       key.mesh.material = key.black
-        ? on ? this.materials.blackPressed : this.materials.black
-        : on ? this.materials.whitePressed : this.materials.white;
+        ? on
+          ? this.materials.blackPressed
+          : this.materials.black
+        : on
+          ? this.materials.whitePressed
+          : this.materials.white;
     }
   }
 }

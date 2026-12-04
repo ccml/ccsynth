@@ -1,4 +1,11 @@
-import { DEFAULT_CC_MAPPING, assignCc, ccForParam, isLearnableCc, parseCcMapping, unassignParam } from './midi-mapping';
+import {
+  DEFAULT_CC_MAPPING,
+  assignCc,
+  ccForParam,
+  isLearnableCc,
+  parseCcMapping,
+  unassignParam,
+} from './midi-mapping';
 
 describe('midi-mapping', () => {
   it('assigne un CC à un paramètre', () => {
@@ -28,7 +35,9 @@ describe('midi-mapping', () => {
   });
 
   it('relit un mapping sérialisé en ignorant les entrées invalides', () => {
-    expect(parseCcMapping({ 21: 'lfo.rate', 123: 'vcf.cutoff', 30: 'nope', x: 'vcf.cutoff' })).toEqual({ 21: 'lfo.rate' });
+    expect(
+      parseCcMapping({ 21: 'lfo.rate', 123: 'vcf.cutoff', 30: 'nope', x: 'vcf.cutoff' }),
+    ).toEqual({ 21: 'lfo.rate' });
     expect(parseCcMapping([1, 2])).toBeNull();
     expect(parseCcMapping('x')).toBeNull();
   });

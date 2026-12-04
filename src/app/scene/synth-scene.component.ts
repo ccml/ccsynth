@@ -24,10 +24,25 @@ const POINTER_VELOCITY = 0.8;
 @Component({
   selector: 'app-synth-scene',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<canvas #canvas class="scene" aria-label="Synthétiseur 3D" touch-action="none"></canvas>`,
+  template: `<canvas
+    #canvas
+    class="scene"
+    aria-label="Synthétiseur 3D"
+    touch-action="none"
+  ></canvas>`,
   styles: `
-    :host { display: block; width: 100%; height: 100%; }
-    .scene { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+    :host {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .scene {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      touch-action: none;
+    }
   `,
 })
 export class SynthSceneComponent {

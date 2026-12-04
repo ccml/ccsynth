@@ -1,7 +1,17 @@
 export type MidiMessage =
-  | { readonly type: 'noteOn'; readonly channel: number; readonly note: number; readonly velocity: number }
+  | {
+      readonly type: 'noteOn';
+      readonly channel: number;
+      readonly note: number;
+      readonly velocity: number;
+    }
   | { readonly type: 'noteOff'; readonly channel: number; readonly note: number }
-  | { readonly type: 'controlChange'; readonly channel: number; readonly controller: number; readonly value: number }
+  | {
+      readonly type: 'controlChange';
+      readonly channel: number;
+      readonly controller: number;
+      readonly value: number;
+    }
   | { readonly type: 'programChange'; readonly channel: number; readonly program: number }
   /** value normalisée dans [-1, 1]. */
   | { readonly type: 'pitchBend'; readonly channel: number; readonly value: number };
@@ -29,7 +39,9 @@ export function parseMidiMessage(data: ArrayLike<number> | null | undefined): Mi
   switch (status) {
     case 0x90:
       // Note On vélocité 0 = Note Off (running status des claviers).
-      return d2 === 0 ? { type: 'noteOff', channel, note: d1 } : { type: 'noteOn', channel, note: d1, velocity: d2 / 127 };
+      return d2 === 0
+        ? { type: 'noteOff', channel, note: d1 }
+        : { type: 'noteOn', channel, note: d1, velocity: d2 / 127 };
     case 0x80:
       return { type: 'noteOff', channel, note: d1 };
     case 0xb0:
@@ -38,7 +50,11 @@ export function parseMidiMessage(data: ArrayLike<number> | null | undefined): Mi
       return { type: 'programChange', channel, program: d1 };
     case 0xe0: {
       const raw = (d2 << 7) | d1; // 0..16383, centre 8192
-      return { type: 'pitchBend', channel, value: raw >= 8192 ? (raw - 8192) / 8191 : (raw - 8192) / 8192 };
+      return {
+        type: 'pitchBend',
+        channel,
+        value: raw >= 8192 ? (raw - 8192) / 8191 : (raw - 8192) / 8192,
+      };
     }
     default:
       return null;

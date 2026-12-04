@@ -1,0 +1,69 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  MODULE_DEFS,
+  MODULE_LAYOUTS,
+  ModuleParamDef,
+  PORT_COLORS,
+  PortDef,
+  Point,
+  SEQ_STEPS,
+} from '../core/modular/modular-defs';
+import type { ModuleInstance } from '../core/modular/modular-patch';
+import { fromNormalized, toNormalized } from '../core/synth/synth-params';
+import { Knob2dComponent } from '../flat/knob-2d.component';
+import { ScopeDisplayComponent } from './scope-display.component';
+
+/** Face avant d'un module : potentiomètres, affichage, jacks. */
+@Component({
+  selector: 'app-modular-module',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Knob2dComponent, ScopeDisplayComponent],
+  templateUrl: './modular-module.component.html',
+  styleUrl: './modular-module.component.scss',
+  host: {
+    '[style.left.px]': 'position().x',
+    '[style.top.px]': 'position().y',
+    '[style.width.px]': 'layout().width',
+    '[style.height.px]': 'layout().height',
+    '[style.--accent]': 'def().accent',
+    '[class.moving]': 'moving()',
+    '[attr.data-module]': 'module().id',
+  },
+})
+export class ModularModuleComponent {
+  readonly module = input.required<ModuleInstance>();
+  readonly position = input.required<Point>();
+  readonly channels = input(1);
+  /** Ports câblés : 'in:<port>' ou 'out:<port>'. */
+  readonly connected = input<ReadonlySet<string>>(new Set());
+  readonly step = input<number | undefined>(undefined);
+  readonly moving = input(false);
+
+  readonly paramChange = output<{ param: string; value: number }>();
+  readonly remove = output<void>();
+
+  protected readonly def = computed(() => MODULE_DEFS[this.module().kind]);
+  protected readonly layout = computed(() => MODULE_LAYOUTS[this.module().kind]);
+  protected readonly steps = Array.from({ length: SEQ_STEPS }, (_, i) => i);
+  protected readonly seqLength = computed(() => (this.module().params['length'] ?? 7) + 1);
+
+  protected normalized(param: ModuleParamDef): number {
+    return toNormalized(param, this.module().params[param.id]);
+  }
+
+  protected setParam(param: ModuleParamDef, normalized: number): void {
+    this.paramChange.emit({ param: param.id, value: fromNormalized(param, normalized) });
+  }
+
+  protected resetParam(param: ModuleParamDef): void {
+    this.paramChange.emit({ param: param.id, value: param.defaultValue });
+  }
+
+  protected jack(port: PortDef, direction: 'in' | 'out'): Point {
+    return (direction === 'in' ? this.layout().inputs : this.layout().outputs)[port.id];
+  }
+
+  protected color(port: PortDef): string {
+    return PORT_COLORS[port.kind];
+  }
+}

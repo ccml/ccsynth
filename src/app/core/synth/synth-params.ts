@@ -20,13 +20,9 @@ export type SectionId = 'vco1' | 'vco2' | 'vco3' | 'vcf' | 'fenv' | 'aenv' | 'lf
 /** Valeurs brutes du patch. Les paramètres discrets stockent l'index de l'option. */
 export type SynthPatch = Record<ParamKey, number>;
 
-interface ParamBase {
-  readonly key: ParamKey;
+/** Potentiomètre générique (synthé analogique ou module du modulaire). */
+export interface ContinuousSpec {
   readonly label: string;
-  readonly section: SectionId;
-}
-
-export interface ContinuousParam extends ParamBase {
   readonly kind: 'continuous';
   readonly min: number;
   readonly max: number;
@@ -37,11 +33,24 @@ export interface ContinuousParam extends ParamBase {
   readonly decimals: number;
 }
 
-export interface SteppedParam extends ParamBase {
+/** Sélecteur à positions (index de l'option). */
+export interface SteppedSpec {
+  readonly label: string;
   readonly kind: 'stepped';
   readonly options: readonly string[];
   readonly defaultValue: number;
 }
+
+export type KnobSpec = ContinuousSpec | SteppedSpec;
+
+interface ParamBase {
+  readonly key: ParamKey;
+  readonly section: SectionId;
+}
+
+export interface ContinuousParam extends ParamBase, ContinuousSpec {}
+
+export interface SteppedParam extends ParamBase, SteppedSpec {}
 
 export type ParamDescriptor = ContinuousParam | SteppedParam;
 
@@ -68,34 +77,200 @@ export const SECTIONS: readonly { id: SectionId; title: string; columns: number 
   { id: 'out', title: 'OUTPUT', columns: 3 },
 ];
 
-const vco = (n: VcoIndex, wave: number, octave: number, detune: number, level: number): ParamDescriptor[] => [
-  { key: `vco${n}.wave`, label: 'WAVE', section: `vco${n}`, kind: 'stepped', options: ['SIN', 'TRI', 'SAW', 'SQR'], defaultValue: wave },
-  { key: `vco${n}.octave`, label: 'OCTAVE', section: `vco${n}`, kind: 'stepped', options: ['-2', '-1', '0', '+1', '+2'], defaultValue: octave },
-  { key: `vco${n}.detune`, label: 'DETUNE', section: `vco${n}`, kind: 'continuous', min: -50, max: 50, defaultValue: detune, curve: 'linear', unit: 'ct', decimals: 0 },
-  { key: `vco${n}.level`, label: 'LEVEL', section: `vco${n}`, kind: 'continuous', min: 0, max: 1, defaultValue: level, curve: 'linear', decimals: 2 },
+const vco = (
+  n: VcoIndex,
+  wave: number,
+  octave: number,
+  detune: number,
+  level: number,
+): ParamDescriptor[] => [
+  {
+    key: `vco${n}.wave`,
+    label: 'WAVE',
+    section: `vco${n}`,
+    kind: 'stepped',
+    options: ['SIN', 'TRI', 'SAW', 'SQR'],
+    defaultValue: wave,
+  },
+  {
+    key: `vco${n}.octave`,
+    label: 'OCTAVE',
+    section: `vco${n}`,
+    kind: 'stepped',
+    options: ['-2', '-1', '0', '+1', '+2'],
+    defaultValue: octave,
+  },
+  {
+    key: `vco${n}.detune`,
+    label: 'DETUNE',
+    section: `vco${n}`,
+    kind: 'continuous',
+    min: -50,
+    max: 50,
+    defaultValue: detune,
+    curve: 'linear',
+    unit: 'ct',
+    decimals: 0,
+  },
+  {
+    key: `vco${n}.level`,
+    label: 'LEVEL',
+    section: `vco${n}`,
+    kind: 'continuous',
+    min: 0,
+    max: 1,
+    defaultValue: level,
+    curve: 'linear',
+    decimals: 2,
+  },
 ];
 
-const env = (section: 'fenv' | 'aenv', a: number, d: number, s: number, r: number): ParamDescriptor[] => [
-  { key: `${section}.attack`, label: 'ATTACK', section, kind: 'continuous', min: 0.001, max: 5, defaultValue: a, curve: 'exponential', unit: 's', decimals: 3 },
-  { key: `${section}.decay`, label: 'DECAY', section, kind: 'continuous', min: 0.001, max: 5, defaultValue: d, curve: 'exponential', unit: 's', decimals: 3 },
-  { key: `${section}.sustain`, label: 'SUSTAIN', section, kind: 'continuous', min: 0, max: 1, defaultValue: s, curve: 'linear', decimals: 2 },
-  { key: `${section}.release`, label: 'RELEASE', section, kind: 'continuous', min: 0.001, max: 8, defaultValue: r, curve: 'exponential', unit: 's', decimals: 3 },
+const env = (
+  section: 'fenv' | 'aenv',
+  a: number,
+  d: number,
+  s: number,
+  r: number,
+): ParamDescriptor[] => [
+  {
+    key: `${section}.attack`,
+    label: 'ATTACK',
+    section,
+    kind: 'continuous',
+    min: 0.001,
+    max: 5,
+    defaultValue: a,
+    curve: 'exponential',
+    unit: 's',
+    decimals: 3,
+  },
+  {
+    key: `${section}.decay`,
+    label: 'DECAY',
+    section,
+    kind: 'continuous',
+    min: 0.001,
+    max: 5,
+    defaultValue: d,
+    curve: 'exponential',
+    unit: 's',
+    decimals: 3,
+  },
+  {
+    key: `${section}.sustain`,
+    label: 'SUSTAIN',
+    section,
+    kind: 'continuous',
+    min: 0,
+    max: 1,
+    defaultValue: s,
+    curve: 'linear',
+    decimals: 2,
+  },
+  {
+    key: `${section}.release`,
+    label: 'RELEASE',
+    section,
+    kind: 'continuous',
+    min: 0.001,
+    max: 8,
+    defaultValue: r,
+    curve: 'exponential',
+    unit: 's',
+    decimals: 3,
+  },
 ];
 
 export const PARAMS: readonly ParamDescriptor[] = [
   ...vco(1, 2, 2, 0, 0.8),
   ...vco(2, 2, 2, 7, 0.6),
   ...vco(3, 3, 1, 0, 0.4),
-  { key: 'vcf.cutoff', label: 'CUTOFF', section: 'vcf', kind: 'continuous', min: 20, max: 18000, defaultValue: 1800, curve: 'exponential', unit: 'Hz', decimals: 0 },
-  { key: 'vcf.resonance', label: 'RESO', section: 'vcf', kind: 'continuous', min: 0.1, max: 25, defaultValue: 4, curve: 'exponential', decimals: 1 },
-  { key: 'vcf.envAmount', label: 'ENV AMT', section: 'vcf', kind: 'continuous', min: 0, max: 1, defaultValue: 0.5, curve: 'linear', decimals: 2 },
+  {
+    key: 'vcf.cutoff',
+    label: 'CUTOFF',
+    section: 'vcf',
+    kind: 'continuous',
+    min: 20,
+    max: 18000,
+    defaultValue: 1800,
+    curve: 'exponential',
+    unit: 'Hz',
+    decimals: 0,
+  },
+  {
+    key: 'vcf.resonance',
+    label: 'RESO',
+    section: 'vcf',
+    kind: 'continuous',
+    min: 0.1,
+    max: 25,
+    defaultValue: 4,
+    curve: 'exponential',
+    decimals: 1,
+  },
+  {
+    key: 'vcf.envAmount',
+    label: 'ENV AMT',
+    section: 'vcf',
+    kind: 'continuous',
+    min: 0,
+    max: 1,
+    defaultValue: 0.5,
+    curve: 'linear',
+    decimals: 2,
+  },
   ...env('fenv', 0.01, 0.35, 0.3, 0.4),
   ...env('aenv', 0.005, 0.2, 0.8, 0.35),
-  { key: 'lfo.wave', label: 'WAVE', section: 'lfo', kind: 'stepped', options: ['SIN', 'TRI', 'SQR', 'SAW', 'RMP'], defaultValue: 0 },
-  { key: 'lfo.rate', label: 'RATE', section: 'lfo', kind: 'continuous', min: 0.05, max: 30, defaultValue: 5, curve: 'exponential', unit: 'Hz', decimals: 2 },
-  { key: 'lfo.depth', label: 'DEPTH', section: 'lfo', kind: 'continuous', min: 0, max: 1, defaultValue: 0, curve: 'linear', decimals: 2 },
-  { key: 'lfo.dest', label: 'DEST', section: 'lfo', kind: 'stepped', options: ['VCO', 'VCF', 'VCA'], defaultValue: 0 },
-  { key: 'out.volume', label: 'VOLUME', section: 'out', kind: 'continuous', min: 0, max: 1, defaultValue: 0.7, curve: 'linear', decimals: 2 },
+  {
+    key: 'lfo.wave',
+    label: 'WAVE',
+    section: 'lfo',
+    kind: 'stepped',
+    options: ['SIN', 'TRI', 'SQR', 'SAW', 'RMP'],
+    defaultValue: 0,
+  },
+  {
+    key: 'lfo.rate',
+    label: 'RATE',
+    section: 'lfo',
+    kind: 'continuous',
+    min: 0.05,
+    max: 30,
+    defaultValue: 5,
+    curve: 'exponential',
+    unit: 'Hz',
+    decimals: 2,
+  },
+  {
+    key: 'lfo.depth',
+    label: 'DEPTH',
+    section: 'lfo',
+    kind: 'continuous',
+    min: 0,
+    max: 1,
+    defaultValue: 0,
+    curve: 'linear',
+    decimals: 2,
+  },
+  {
+    key: 'lfo.dest',
+    label: 'DEST',
+    section: 'lfo',
+    kind: 'stepped',
+    options: ['VCO', 'VCF', 'VCA'],
+    defaultValue: 0,
+  },
+  {
+    key: 'out.volume',
+    label: 'VOLUME',
+    section: 'out',
+    kind: 'continuous',
+    min: 0,
+    max: 1,
+    defaultValue: 0.7,
+    curve: 'linear',
+    decimals: 2,
+  },
 ];
 
 export const PARAM_INDEX: Readonly<Record<ParamKey, ParamDescriptor>> = Object.fromEntries(
@@ -108,7 +283,7 @@ export function createDefaultPatch(): SynthPatch {
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
-export function clampParam(desc: ParamDescriptor, value: number): number {
+export function clampParam(desc: KnobSpec, value: number): number {
   if (desc.kind === 'stepped') {
     return clamp(Math.round(value), 0, desc.options.length - 1);
   }
@@ -116,7 +291,7 @@ export function clampParam(desc: ParamDescriptor, value: number): number {
 }
 
 /** Valeur brute -> position normalisée [0..1] (position du potentiomètre). */
-export function toNormalized(desc: ParamDescriptor, value: number): number {
+export function toNormalized(desc: KnobSpec, value: number): number {
   if (desc.kind === 'stepped') {
     return desc.options.length > 1 ? clampParam(desc, value) / (desc.options.length - 1) : 0;
   }
@@ -128,7 +303,7 @@ export function toNormalized(desc: ParamDescriptor, value: number): number {
 }
 
 /** Position normalisée [0..1] -> valeur brute. */
-export function fromNormalized(desc: ParamDescriptor, normalized: number): number {
+export function fromNormalized(desc: KnobSpec, normalized: number): number {
   const n = clamp(normalized, 0, 1);
   if (desc.kind === 'stepped') {
     return Math.round(n * (desc.options.length - 1));
@@ -139,7 +314,7 @@ export function fromNormalized(desc: ParamDescriptor, normalized: number): numbe
   return desc.min + n * (desc.max - desc.min);
 }
 
-export function formatParamValue(desc: ParamDescriptor, value: number): string {
+export function formatParamValue(desc: KnobSpec, value: number): string {
   if (desc.kind === 'stepped') {
     return desc.options[clampParam(desc, value)];
   }

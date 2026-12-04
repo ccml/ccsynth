@@ -48,7 +48,11 @@ export function createRampDownWave(ctx: BaseAudioContext): PeriodicWave {
   return ctx.createPeriodicWave(real, imag);
 }
 
-export function applyLfoWaveform(osc: OscillatorNode, wave: LfoWaveform, rampDown: PeriodicWave): void {
+export function applyLfoWaveform(
+  osc: OscillatorNode,
+  wave: LfoWaveform,
+  rampDown: PeriodicWave,
+): void {
   if (wave === 'ramp-down') {
     osc.setPeriodicWave(rampDown);
   } else {
@@ -109,7 +113,10 @@ export class Voice {
 
   private filterRange(patch: SynthPatch) {
     const base = patch['vcf.cutoff'];
-    const peak = Math.min(MAX_CUTOFF, base * Math.pow(2, patch['vcf.envAmount'] * FILTER_ENV_OCTAVES));
+    const peak = Math.min(
+      MAX_CUTOFF,
+      base * Math.pow(2, patch['vcf.envAmount'] * FILTER_ENV_OCTAVES),
+    );
     return { base, peak, sustain: base + (peak - base) * patch['fenv.sustain'] };
   }
 
@@ -143,7 +150,11 @@ export class Voice {
     holdParam(this.vca.gain, now);
     this.vca.gain.setTargetAtTime(0, now, Math.max(MIN_TIME_CONSTANT, ampRelease / 3));
     holdParam(this.filter.frequency, now);
-    this.filter.frequency.setTargetAtTime(patch['vcf.cutoff'], now, Math.max(MIN_TIME_CONSTANT, filterRelease / 3));
+    this.filter.frequency.setTargetAtTime(
+      patch['vcf.cutoff'],
+      now,
+      Math.max(MIN_TIME_CONSTANT, filterRelease / 3),
+    );
 
     // ~5 constantes de temps : le signal est sous -60 dB.
     const stopAt = now + (ampRelease / 3) * 5 + 0.05;
@@ -165,7 +176,11 @@ export class Voice {
           this.oscs[i].type = OSC_WAVEFORMS[patch[`vco${n}.wave`]];
           break;
         case 'octave':
-          this.oscs[i].frequency.setTargetAtTime(this.frequencyFor(patch[`vco${n}.octave`]), now, smooth);
+          this.oscs[i].frequency.setTargetAtTime(
+            this.frequencyFor(patch[`vco${n}.octave`]),
+            now,
+            smooth,
+          );
           break;
         case 'detune':
           this.oscs[i].detune.setTargetAtTime(patch[`vco${n}.detune`], now, smooth);

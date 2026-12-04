@@ -1,0 +1,68 @@
+<div class="rack-scroll">
+  <div
+    #rack
+    class="rack"
+    [class.dragging]="drag()"
+    [style.width.px]="rackWidth"
+    [style.height.px]="rows() * rowHeight"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="onPointerCancel()"
+  >
+    @for (row of rowIndexes(); track row) {
+      <div class="rail" [style.top.px]="row * rowHeight"></div>
+      <div class="rail bottom" [style.top.px]="(row + 1) * rowHeight - 12"></div>
+    }
+
+    @for (module of store.patch().modules; track module.id) {
+      <app-modular-module
+        [module]="module"
+        [position]="position(module)"
+        [moving]="drag()?.type === 'move' && $any(drag()).module === module.id"
+        [channels]="store.channels().get(module.id) ?? 1"
+        [connected]="connected().get(module.id) ?? noPorts"
+        [step]="engine.steps()[module.id]"
+        (paramChange)="setParam(module.id, $event)"
+        (remove)="store.removeModule(module.id)"
+      />
+    } @empty {
+      <p class="empty">
+        Rack vide : ajoutez des modules avec « + Ajouter un module… » ou rechargez le patch par
+        défaut.
+      </p>
+    }
+
+    <svg
+      class="cables"
+      [attr.width]="rackWidth"
+      [attr.height]="rows() * rowHeight"
+      aria-hidden="true"
+    >
+      @for (cable of cables(); track cable.id) {
+        <g [style.--cable]="cable.color">
+          <path class="shadow" [attr.d]="cable.path" />
+          <path class="wire" [attr.d]="cable.path" />
+          <circle class="plug" [attr.cx]="cable.from.x" [attr.cy]="cable.from.y" r="7" />
+          <circle class="plug" [attr.cx]="cable.to.x" [attr.cy]="cable.to.y" r="7" />
+        </g>
+      }
+      @if (pending(); as cable) {
+        <g [style.--cable]="cable.color" class="pending">
+          <path class="shadow" [attr.d]="cable.path" />
+          <path class="wire" [attr.d]="cable.path" />
+          <circle class="plug" [attr.cx]="cable.end.x" [attr.cy]="cable.end.y" r="7" />
+        </g>
+      }
+    </svg>
+  </div>
+</div>
+
+<div class="keyboard-scroll">
+  <app-keyboard-2d
+    class="keyboard"
+    [activeNotes]="activeNotes()"
+    (noteOn)="noteOn($event)"
+    (noteOff)="noteOff($event)"
+  />
+</div>

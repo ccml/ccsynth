@@ -1,4 +1,11 @@
-import { PARAMS, PARAM_INDEX, createDefaultPatch, formatParamValue, fromNormalized, toNormalized } from './synth-params';
+import {
+  PARAMS,
+  PARAM_INDEX,
+  createDefaultPatch,
+  formatParamValue,
+  fromNormalized,
+  toNormalized,
+} from './synth-params';
 
 describe('synth-params', () => {
   it('a un descripteur unique par clé', () => {
@@ -6,7 +13,9 @@ describe('synth-params', () => {
   });
 
   it('expose 3 VCO et 5 formes d’onde LFO', () => {
-    expect(PARAMS.filter((p) => p.key.endsWith('.wave') && p.key.startsWith('vco'))).toHaveLength(3);
+    expect(PARAMS.filter((p) => p.key.endsWith('.wave') && p.key.startsWith('vco'))).toHaveLength(
+      3,
+    );
     const lfoWave = PARAM_INDEX['lfo.wave'];
     expect(lfoWave.kind === 'stepped' && lfoWave.options.length).toBe(5);
   });
