@@ -1,6 +1,6 @@
 # CCSynth
 
-Simulateur de synthétiseur analogique soustractif en Angular 22, rendu 3D avec Babylon.js 9, jouable au clavier MIDI (Web MIDI API), à la souris ou au clavier d'ordinateur.
+Simulateur de synthétiseur analogique soustractif en Angular 22, rendu 3D avec Babylon.js 9 ou 2D (SVG/HTML), jouable au clavier MIDI (Web MIDI API), à la souris ou au clavier d'ordinateur.
 
 ## Démarrage
 
@@ -34,6 +34,11 @@ src/app/
     synth-stage.ts         Scène : boîtier, panneau, potentiomètres, clavier, LCD, LED
     knob.ts, keyboard-3d.ts
     babylon-setup.ts       Enregistrement explicite des extensions Babylon 9 (tree-shaking)
+  flat/                    Vue 2D (SVG/HTML, sans WebGL, chargée en différé)
+    synth-panel-2d.*       Panneau, afficheur, LED MIDI, clavier
+    knob-2d.component.ts   Potentiomètre SVG (souris, tactile, clavier, lecteur d'écran)
+    keyboard-2d.component.ts  Clavier 4 octaves multi-touch avec glissando
+  core/ui/panel-display.service.ts  Texte de l'afficheur et mode de vue 2D/3D (communs aux deux rendus)
   ui/control-bar.*         Barre HTML : entrée MIDI, octave, init, panic
 ```
 
@@ -64,6 +69,10 @@ Menu « Preset » de la barre : Piano électrique, Orgue, Guitare pincée, Basse
 ### MIDI learn
 
 Bouton « MIDI Learn » : cliquer un potentiomètre 3D (anneau orange), puis tourner un knob du clavier MIDI ; l'association apparaît sur l'afficheur (anneau vert = potentiomètre associé). Un knob ne pilote qu'un potentiomètre et inversement. « Dissocier » retire l'association du potentiomètre choisi, « Défaut » restaure CC7/71/74, Échap ou un nouveau clic sur le bouton termine. Les associations sont sauvegardées dans le navigateur et priment sur les CC standards (molette, sustain). Les knobs doivent envoyer des CC absolus (0–127).
+
+## Vue 2D
+
+Bouton « Vue 2D / 3D » de la barre (choix mémorisé). La vue 2D est imposée si WebGL est indisponible. Elle reprend le panneau de face avec les mêmes gestes que la 3D, se lit au lecteur d'écran, s'utilise au clavier (Tab puis ↑/↓, Page ↑/↓, Début/Fin, Entrée = valeur par défaut ; ←/→ restent dédiées à l'octave) et s'adapte aux écrans de téléphone. Le chunk 2D pèse ~16 kB, contre ~920 kB pour Babylon.js, qui n'est alors pas chargé.
 
 ## Interaction 3D
 

@@ -73,3 +73,36 @@
   color: #7c7e88;
   pointer-events: none;
 }
+
+/* Vue 2D : flux normal, défilement vertical si l'écran est petit. */
+.shell.flat {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+
+  .toolbar {
+    position: static;
+    z-index: 2;
+    order: -1;
+    flex: none;
+    padding: 12px 12px 0;
+
+    @media (min-width: 900px) {
+      position: sticky;
+      top: 0;
+    }
+  }
+
+  .panel-2d {
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .help {
+    position: static;
+    flex: none;
+    padding: 0 12px 10px;
+  }
+}

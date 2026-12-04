@@ -5,6 +5,7 @@ import { ALL_MIDI_INPUTS, MidiInputService } from '../core/midi/midi-input.servi
 import { MidiMappingService } from '../core/midi/midi-mapping.service';
 import { SynthPatchStore } from '../core/synth/synth-patch.store';
 import { PRESETS } from '../core/synth/synth-presets';
+import { PanelDisplayService } from '../core/ui/panel-display.service';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -21,6 +22,7 @@ export class ControlBarComponent {
   protected readonly mapping = inject(MidiMappingService);
   private readonly performance = inject(PerformanceService);
   protected readonly store = inject(SynthPatchStore);
+  protected readonly panel = inject(PanelDisplayService);
   protected readonly presets = PRESETS;
   protected readonly allInputs = ALL_MIDI_INPUTS;
 

@@ -34,6 +34,15 @@
   </div>
 
   <div class="group">
+    <span class="label">Vue</span>
+    <div class="segmented" role="group" aria-label="Mode d’affichage">
+      <button type="button" [class.active]="panel.view() === '2d'" [attr.aria-pressed]="panel.view() === '2d'" (click)="panel.setView('2d')">2D</button>
+      <button type="button" [class.active]="panel.view() === '3d'" [attr.aria-pressed]="panel.view() === '3d'" [disabled]="!panel.webGl"
+        [title]="panel.webGl ? 'Rendu 3D (Babylon.js)' : 'WebGL indisponible sur ce navigateur'" (click)="panel.setView('3d')">3D</button>
+    </div>
+  </div>
+
+  <div class="group">
     <span class="label">Preset</span>
     <select aria-label="Preset" [value]="store.preset()?.id ?? ''" (change)="selectPreset($event)">
       <option value="" disabled>—</option>

@@ -1,0 +1,54 @@
+<div class="synth">
+  <div class="cheek"></div>
+  <div class="body">
+    <section class="panel" aria-label="Panneau de contrôle">
+      @for (section of sections; track section.id) {
+        <div class="section" [style.--accent]="section.accent">
+          <h2>{{ section.title }}</h2>
+          <div
+            class="knobs"
+            [style.grid-template-columns]="'repeat(' + section.columns + ', 72px)'"
+          >
+            @for (desc of section.params; track desc.key) {
+              <app-knob-2d
+                [desc]="desc"
+                [normalized]="normalized()[desc.key]"
+                [accent]="section.accent"
+                [sectionTitle]="section.title"
+                [learnState]="learnStates()(desc.key)"
+                (valueChange)="setParam(desc.key, $event)"
+                (reset)="resetParam(desc.key)"
+                (learnSelect)="learnSelect(desc.key)"
+              />
+            }
+            @if (section.id === 'out') {
+              <div class="led-cell">
+                <span class="led" [class.on]="ledOn()"></span>
+                <span class="led-label">MIDI</span>
+              </div>
+              <div class="lcd" role="status" aria-live="polite">
+                <span class="lcd-title">{{ display().title }}</span>
+                <span class="lcd-value">{{ display().value }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </section>
+
+    <div class="strip">
+      <span class="brand">CCSYNTH</span>
+      <span class="tagline">3-VCO ANALOG SYNTHESIZER</span>
+    </div>
+
+    <div class="keyboard-scroll">
+      <app-keyboard-2d
+        class="keyboard"
+        [activeNotes]="activeNotes()"
+        (noteOn)="noteOn($event)"
+        (noteOff)="noteOff($event)"
+      />
+    </div>
+  </div>
+  <div class="cheek"></div>
+</div>

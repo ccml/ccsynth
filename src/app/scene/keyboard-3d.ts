@@ -4,16 +4,13 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 
-/** Clavier 4 octaves : C2 (36) à C6 (84). */
-export const FIRST_NOTE = 36;
-export const LAST_NOTE = 84;
+import { FIRST_NOTE, LAST_NOTE, isBlackKey } from '../core/synth/keyboard-range';
+
+export { FIRST_NOTE, LAST_NOTE, isBlackKey };
 export const WHITE_KEY_DEPTH = 2.2;
 
-const BLACK_PITCH_CLASSES = new Set([1, 3, 6, 8, 10]);
 const PRESS_DEPTH = 0.05;
 const PRESS_TILT = 0.035;
-
-export const isBlackKey = (note: number) => BLACK_PITCH_CLASSES.has(note % 12);
 
 export interface KeyMaterials {
   readonly white: Material;

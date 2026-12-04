@@ -1,6 +1,25 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "ccsynth", "runtimeExecutable": "npm", "runtimeArgs": ["start"], "port": 4200 }
+    {
+      "name": "ccsynth",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "start"
+      ],
+      "port": 4200
+    },
+    {
+      "name": "ccsynth-prod",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4300",
+        "-d",
+        "dist/ccsynth/browser"
+      ],
+      "port": 4300
+    }
   ]
 }

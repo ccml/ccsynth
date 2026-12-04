@@ -1,0 +1,96 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 72px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.knob {
+  width: 72px;
+  height: 72px;
+  overflow: visible;
+  cursor: ns-resize;
+  touch-action: none;
+  outline: none;
+  border-radius: 50%;
+
+  &:focus-visible .learn {
+    stroke: #e8e8ec;
+    stroke-dasharray: 3 4;
+  }
+}
+
+.learn {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 2.5;
+}
+
+.learn-free {
+  cursor: crosshair;
+}
+
+.learn-mapped .learn {
+  stroke: #3fcf86;
+  filter: drop-shadow(0 0 3px #3fcf86);
+}
+
+.learn-target .learn {
+  stroke: #ffb02e;
+  filter: drop-shadow(0 0 4px #ffb02e);
+}
+
+.track {
+  fill: none;
+  stroke: #33353e;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.step {
+  fill: #7c7e88;
+  font:
+    bold 9px 'Helvetica Neue',
+    Arial,
+    sans-serif;
+  text-anchor: middle;
+  dominant-baseline: middle;
+
+  &.current {
+    fill: var(--accent);
+  }
+}
+
+.skirt {
+  fill: var(--accent);
+  opacity: 0.85;
+}
+
+.body {
+  fill: #1c1c20;
+  stroke: #3a3c43;
+  stroke-width: 3;
+}
+
+.indicator {
+  stroke: #f2f2f2;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.label {
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  color: #d9dae0;
+}

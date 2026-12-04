@@ -1,0 +1,57 @@
+:host {
+  display: block;
+}
+
+.keys {
+  position: relative;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+.key {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+}
+
+.white {
+  height: 100%;
+  background: linear-gradient(#e6e3da, #efece3 85%, #d8d5cc);
+  border: 1px solid #9a978f;
+  border-top: none;
+  border-radius: 0 0 5px 5px;
+
+  &.on {
+    background: linear-gradient(#ffc69a, #ffd2b0);
+    box-shadow: inset 0 0 14px rgba(255, 122, 46, 0.75);
+  }
+}
+
+.black {
+  z-index: 1;
+  height: 60%;
+  background: linear-gradient(#2a2a2e, #141416 80%);
+  border: 1px solid #000;
+  border-top: none;
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.5);
+
+  &.on {
+    background: linear-gradient(#5a3420, #3a2316);
+    box-shadow: inset 0 0 10px #ff7a2e;
+  }
+}
+
+.marker {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 10px;
+  color: #8b8d96;
+  pointer-events: none;
+}

@@ -12,11 +12,10 @@ import {
 } from '@angular/core';
 import { MidiInputService } from '../core/midi/midi-input.service';
 import { MidiMappingService } from '../core/midi/midi-mapping.service';
-import { ccForParam } from '../core/midi/midi-mapping';
 import { PerformanceService } from '../core/input/performance.service';
 import { SynthEngine } from '../core/synth/synth-engine.service';
 import { SynthPatchStore } from '../core/synth/synth-patch.store';
-import { PARAM_INDEX, formatParamValue, sectionTitle } from '../core/synth/synth-params';
+import { PanelDisplayService } from '../core/ui/panel-display.service';
 import { SynthStage } from './synth-stage';
 
 const POINTER_VELOCITY = 0.8;
@@ -38,6 +37,7 @@ export class SynthSceneComponent {
   private readonly engine = inject(SynthEngine);
   private readonly midi = inject(MidiInputService);
   private readonly mapping = inject(MidiMappingService);
+  private readonly display = inject(PanelDisplayService);
   private readonly stage = signal<SynthStage | undefined>(undefined);
 
   constructor() {
@@ -64,32 +64,8 @@ export class SynthSceneComponent {
       }),
     );
     effect(() => {
-      const stage = this.stage();
-      if (!stage) {
-        return;
-      }
-      if (this.mapping.learning()) {
-        const target = this.mapping.learnTarget();
-        if (!target) {
-          stage.setDisplay('MIDI LEARN', 'CHOISIR');
-          return;
-        }
-        const desc = PARAM_INDEX[target];
-        const cc = ccForParam(this.mapping.mapping(), target);
-        stage.setDisplay(`${sectionTitle(desc.section)} ${desc.label}`, cc === undefined ? 'TOURNER KNOB' : `CC ${cc}`);
-        return;
-      }
-      const key = this.store.lastTouched();
-      if (!key) {
-        const preset = this.store.preset();
-        if (preset) {
-          stage.setDisplay('PRESET', preset.name.toUpperCase());
-        }
-        return;
-      }
-      const desc = PARAM_INDEX[key];
-      const value = this.store.patch()[key];
-      stage.setDisplay(`${sectionTitle(desc.section)} ${desc.label}`, formatParamValue(desc, value));
+      const { title, value } = this.display.display();
+      this.stage()?.setDisplay(title, value);
     });
     effect(() => {
       const stage = this.stage();
