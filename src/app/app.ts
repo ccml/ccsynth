@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { AudioContextService } from './core/audio/audio-context.service';
+import { AppUpdateService } from './core/pwa/app-update.service';
 import { ComputerKeyboardService } from './core/input/computer-keyboard.service';
 import { MidiInputService } from './core/midi/midi-input.service';
 import { MidiRoutingService } from './core/midi/midi-routing.service';
@@ -28,6 +29,8 @@ export class App {
   protected readonly audio = inject(AudioContextService);
   protected readonly view = inject(PanelDisplayService);
   protected readonly workspace = inject(WorkspaceService);
+  /** Vérifie dès le lancement si une nouvelle version est disponible. */
+  protected readonly update = inject(AppUpdateService);
   private readonly engine = inject(SynthEngine);
   private readonly modular = inject(ModularEngine);
   private readonly midi = inject(MidiInputService);

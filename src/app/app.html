@@ -30,6 +30,19 @@
     </div>
   }
 
+  @if (update.ready() || update.broken()) {
+    <div class="update" role="status">
+      <span>
+        @if (update.broken()) {
+          L’application doit être rechargée pour continuer à fonctionner.
+        } @else {
+          Une nouvelle version de CCSynth est disponible.
+        }
+      </span>
+      <button type="button" (click)="update.apply()">Recharger</button>
+    </div>
+  }
+
   <footer class="help">
     @if (workspace.screen() === 'modular') {
       Glisser d’un jack à l’autre pour câbler (sortie → entrée) · tirer un câble depuis son entrée pour le déplacer ou le
