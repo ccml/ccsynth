@@ -21,7 +21,7 @@ src/app/
     synth-params.ts        Descripteurs de paramètres (source unique : UI, moteur, CC MIDI)
     synth-patch.store.ts   État du patch (signals), chargement des presets
     synth-presets.ts       Presets d'usine (piano électrique, orgue, guitare, basses, lead, cordes…)
-    synth-engine.service.ts  Moteur Web Audio : polyphonie 8 voix, LFO global, pitch bend
+    synth-engine.service.ts  Moteur Web Audio : polyphonie 16 voix, LFO global, pitch bend
     voice.ts               Voix : 3 VCO -> VCF passe-bas -> VCA, 2 ADSR
   core/midi/
     midi-message.ts        Décodage des messages MIDI (fonction pure, testée)

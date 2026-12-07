@@ -4,14 +4,19 @@ import { SynthPatchStore } from './synth-patch.store';
 import { LFO_DESTINATIONS, LFO_WAVEFORMS, ParamKey, SynthPatch } from './synth-params';
 import { GlobalGraph, Voice, applyLfoWaveform, createRampDownWave } from './voice';
 
-const MAX_VOICES = 8;
+/** Polyphonie : au-delà, la note la plus ancienne est volée. */
+const MAX_VOICES = 16;
 /** Excursion max du LFO sur la hauteur (cents). */
 const LFO_PITCH_RANGE = 200;
 /** Excursion max du LFO sur la coupure (cents). */
 const LFO_FILTER_RANGE = 2400;
 const PITCH_BEND_RANGE = 200;
-/** Atténuation du bus de voix pour garder de la marge en polyphonie. */
-const MIX_HEADROOM = 0.3;
+/**
+ * Atténuation du bus de voix pour garder de la marge en polyphonie (-6 dB) :
+ * une voix seule sort au niveau d'une voix du modulaire à 3 dB près, les
+ * accords sont tenus par le limiteur.
+ */
+const MIX_HEADROOM = 0.6;
 
 /**
  * Moteur Web Audio : synthèse soustractive polyphonique, 3 VCO par voix,
@@ -138,11 +143,12 @@ export class SynthEngine {
     const mix = new GainNode(ctx, { gain: MIX_HEADROOM });
     const tremolo = new GainNode(ctx, { gain: 1 });
     const master = new GainNode(ctx, { gain: 0 });
+    // Limiteur rapide : un accord de 16 voix ne doit pas dépasser 0 dBFS.
     const limiter = new DynamicsCompressorNode(ctx, {
       threshold: -6,
-      knee: 6,
-      ratio: 12,
-      attack: 0.003,
+      knee: 3,
+      ratio: 20,
+      attack: 0,
       release: 0.15,
     });
     mix.connect(tremolo).connect(master).connect(limiter).connect(output);

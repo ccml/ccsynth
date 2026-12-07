@@ -9,14 +9,21 @@ import {
 } from '@angular/core';
 import {
   MODULE_DEFS,
-  MODULE_LAYOUTS,
   PORT_COLORS,
   Point,
   RACK_WIDTH,
   ROW_HEIGHT,
+  layoutOf,
 } from '../core/modular/modular-defs';
 import { ModularEngine } from '../core/modular/modular-engine.service';
-import { ModuleInstance, PortRef, findModule, rackRows, snap } from '../core/modular/modular-patch';
+import {
+  ModuleInstance,
+  PortRef,
+  findModule,
+  rackRows,
+  resizeModule,
+  snap,
+} from '../core/modular/modular-patch';
 import { ModularPatchStore } from '../core/modular/modular-patch.store';
 import { ModularPerformanceService } from '../core/modular/modular-performance.service';
 import { Keyboard2dComponent } from '../flat/keyboard-2d.component';
@@ -44,6 +51,14 @@ type Drag =
       readonly pointerId: number;
       readonly module: string;
       readonly offset: Point;
+      readonly pointer: Point;
+    }
+  | {
+      readonly type: 'resize';
+      readonly pointerId: number;
+      readonly module: string;
+      /** Bord droit initial moins la position du pointeur au départ. */
+      readonly offset: number;
       readonly pointer: Point;
     };
 
@@ -144,13 +159,38 @@ export class ModularScreenComponent {
     return { path, color: drag.color, end: drag.pointer };
   });
 
+  /** Largeur demandée pendant un redimensionnement (sinon undefined). */
+  private readonly resizeTarget = computed(() => {
+    const drag = this.drag();
+    if (drag?.type !== 'resize') {
+      return undefined;
+    }
+    const patch = this.store.patch();
+    const module = findModule(patch, drag.module);
+    if (!module) {
+      return undefined;
+    }
+    const requested = drag.pointer.x + drag.offset - module.x;
+    const resized = findModule(resizeModule(patch, module.id, requested), module.id)!;
+    return { module: module.id, requested, width: layoutOf(resized.kind, resized.width).width };
+  });
+
+  /** Largeur affichée d'un module en cours de redimensionnement. */
+  resizeWidth(module: ModuleInstance): number | undefined {
+    const target = this.resizeTarget();
+    return target?.module === module.id ? target.width : undefined;
+  }
+
   position(module: ModuleInstance): Point {
     const drag = this.drag();
     if (drag?.type === 'move' && drag.module === module.id) {
       return {
         x: Math.max(
           0,
-          Math.min(RACK_WIDTH - MODULE_LAYOUTS[module.kind].width, drag.pointer.x - drag.offset.x),
+          Math.min(
+            RACK_WIDTH - layoutOf(module.kind, module.width).width,
+            drag.pointer.x - drag.offset.x,
+          ),
         ),
         y: Math.max(0, drag.pointer.y - drag.offset.y),
       };
@@ -184,6 +224,22 @@ export class ModularScreenComponent {
     if (jack) {
       event.preventDefault();
       this.startCable(event, jack, pointer);
+      return;
+    }
+    const resizeId = target.closest('[data-resize]')?.closest<HTMLElement>('[data-module]')
+      ?.dataset['module'];
+    const resized = resizeId && findModule(this.store.patch(), resizeId);
+    if (resized) {
+      event.preventDefault();
+      this.capture(event);
+      const right = resized.x + layoutOf(resized.kind, resized.width).width;
+      this.drag.set({
+        type: 'resize',
+        pointerId: event.pointerId,
+        module: resized.id,
+        offset: right - pointer.x,
+        pointer,
+      });
       return;
     }
     const handle = target.closest('[data-handle]');
@@ -228,6 +284,11 @@ export class ModularScreenComponent {
           { module: to.module, port: to.port },
         );
       }
+    } else if (drag.type === 'resize') {
+      const target = this.resizeTarget();
+      if (target) {
+        this.store.resizeModule(target.module, target.requested);
+      }
     } else {
       const module = findModule(this.store.patch(), drag.module);
       if (module) {
@@ -236,6 +297,17 @@ export class ModularScreenComponent {
       }
     }
     this.drag.set(undefined);
+  }
+
+  /** Double-clic sur la poignée : largeur par défaut. */
+  protected onDoubleClick(event: MouseEvent): void {
+    const target = event.target as Element;
+    const id = target.closest('[data-resize]')?.closest<HTMLElement>('[data-module]')?.dataset[
+      'module'
+    ];
+    if (id) {
+      this.store.resizeModule(id, undefined);
+    }
   }
 
   protected onPointerCancel(): void {
@@ -305,7 +377,7 @@ export class ModularScreenComponent {
     if (!module) {
       return undefined;
     }
-    const layout = MODULE_LAYOUTS[module.kind];
+    const layout = layoutOf(module.kind, this.resizeWidth(module) ?? module.width);
     const jack = (ref.direction === 'in' ? layout.inputs : layout.outputs)[ref.port];
     if (!jack) {
       return undefined;

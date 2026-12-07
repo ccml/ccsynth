@@ -57,6 +57,10 @@ export interface ModuleDef {
   readonly outputs: readonly PortDef[];
   /** Zone d'affichage (oscilloscope, pas du séquenceur), en pixels de haut. */
   readonly display?: number;
+  /** Largeur par défaut de la face avant (pixels), pour un grand affichage. */
+  readonly width?: number;
+  /** Largeur réglable à la souris, entre ces bornes (pixels). */
+  readonly resizable?: { readonly min: number; readonly max: number };
 }
 
 export const MAX_VOICES = 8;
@@ -91,6 +95,11 @@ const time = (id: string, label: string, max: number, defaultValue: number) =>
   knob(id, label, 0.001, max, defaultValue, { curve: 'exponential', unit: 's', decimals: 3 });
 
 const port = (id: string, label: string, kind: PortKind): PortDef => ({ id, label, kind });
+
+// Rack : hauteur d'une rangée, largeur, pas de la grille (pixels).
+export const ROW_HEIGHT = 420;
+export const RACK_WIDTH = 1440;
+export const SNAP = 10;
 
 export const SEQ_STEPS = 8;
 
@@ -289,9 +298,14 @@ const DEFS: readonly ModuleDef[] = [
     description: 'Oscilloscope',
     accent: '#7dffb0',
     polyphony: 'mono',
-    columns: 1,
-    display: 96,
-    params: [knob('scale', 'SCALE', 0.25, 8, 1, { curve: 'exponential', decimals: 2 })],
+    columns: 2,
+    display: 200,
+    width: 300,
+    resizable: { min: 140, max: RACK_WIDTH },
+    params: [
+      knob('time', 'TIME', 0.002, 0.5, 0.02, { curve: 'exponential', unit: 's', decimals: 3 }),
+      knob('scale', 'SCALE', 0.25, 8, 1, { curve: 'exponential', decimals: 2 }),
+    ],
     inputs: [port('in', 'IN', 'audio')],
     outputs: [],
   },
@@ -341,9 +355,6 @@ export const PORT_COLORS: Readonly<Record<PortKind, string>> = {
 
 // --- Géométrie de la face avant (pixels) -----------------------------------
 
-export const ROW_HEIGHT = 420;
-export const RACK_WIDTH = 1440;
-export const SNAP = 10;
 const HEADER = 30;
 const KNOB_CELL_W = 60;
 const KNOB_CELL_H = 74;
@@ -373,11 +384,12 @@ export interface ModuleLayout {
  * d'affichage éventuelle, puis entrées et sorties en bas. Les positions
  * des jacks servent à la fois au rendu HTML et au tracé des câbles.
  */
-export function moduleLayout(def: ModuleDef): ModuleLayout {
+export function moduleLayout(def: ModuleDef, customWidth?: number): ModuleLayout {
   const portCount = Math.max(def.inputs.length, def.outputs.length, 1);
   const jacksPerRow = Math.min(portCount, Math.max(2, def.columns + Math.floor(def.columns / 2)));
   const innerWidth = Math.max(def.columns * KNOB_CELL_W, jacksPerRow * JACK_CELL);
-  const width = Math.ceil((innerWidth + PADDING * 2) / SNAP) * SNAP;
+  const natural = Math.max(def.width ?? 0, Math.ceil((innerWidth + PADDING * 2) / SNAP) * SNAP);
+  const width = def.resizable && customWidth !== undefined ? clampWidth(def, customWidth) : natural;
   const left = (width - def.columns * KNOB_CELL_W) / 2;
 
   const knobs: Record<string, Point> = {};
@@ -427,3 +439,26 @@ export function moduleLayout(def: ModuleDef): ModuleLayout {
 export const MODULE_LAYOUTS: Readonly<Record<ModuleKind, ModuleLayout>> = Object.fromEntries(
   DEFS.map((def) => [def.kind, moduleLayout(def)]),
 ) as Record<ModuleKind, ModuleLayout>;
+
+/** Largeur permise pour un module redimensionnable (multiple de SNAP). */
+export function clampWidth(def: ModuleDef, width: number): number {
+  const { min, max } = def.resizable ?? { min: width, max: width };
+  return Math.min(max, Math.max(min, Math.round(width / SNAP) * SNAP));
+}
+
+const customLayouts = new Map<string, ModuleLayout>();
+
+/** Disposition d'un module, à sa largeur propre s'il est redimensionnable. */
+export function layoutOf(kind: ModuleKind, width?: number): ModuleLayout {
+  const def = MODULE_DEFS[kind];
+  if (!def.resizable || width === undefined) {
+    return MODULE_LAYOUTS[kind];
+  }
+  const key = `${kind}:${clampWidth(def, width)}`;
+  let layout = customLayouts.get(key);
+  if (!layout) {
+    layout = moduleLayout(def, width);
+    customLayouts.set(key, layout);
+  }
+  return layout;
+}

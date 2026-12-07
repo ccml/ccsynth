@@ -24,6 +24,10 @@
   &.dragging {
     cursor: grabbing;
   }
+
+  &.resizing {
+    cursor: ew-resize;
+  }
 }
 
 .rail {

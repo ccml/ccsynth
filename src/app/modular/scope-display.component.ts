@@ -10,9 +10,11 @@ import {
 } from '@angular/core';
 import { ModularEngine } from '../core/modular/modular-engine.service';
 
-const WINDOW = 1024;
 
-/** Écran de l'oscilloscope : forme d'onde déclenchée sur front montant. */
+/**
+ * Écran de l'oscilloscope : TIME secondes de signal, déclenchées sur le
+ * dernier front montant qui laisse une fenêtre complète (sinon défilement).
+ */
 @Component({
   selector: 'app-scope-display',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +36,8 @@ const WINDOW = 1024;
 })
 export class ScopeDisplayComponent {
   readonly moduleId = input.required<string>();
+  /** Durée affichée (secondes). */
+  readonly time = input(0.02);
   readonly scale = input(1);
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
@@ -41,7 +45,7 @@ export class ScopeDisplayComponent {
 
   constructor() {
     let frame = 0;
-    const samples = new Float32Array(2048);
+    let samples = new Float32Array(0);
     afterNextRender(() => {
       const canvas = this.canvas().nativeElement;
       const ctx = canvas.getContext('2d');
@@ -68,24 +72,49 @@ export class ScopeDisplayComponent {
         if (!analyser) {
           return;
         }
+        if (samples.length !== analyser.fftSize) {
+          samples = new Float32Array(analyser.fftSize);
+        }
         analyser.getFloatTimeDomainData(samples);
-        // Déclenchement : premier passage par zéro en montant.
-        let start = 0;
-        for (let i = 1; i < samples.length - WINDOW; i++) {
+        const count = Math.max(
+          2,
+          Math.min(samples.length, Math.round(this.time() * analyser.context.sampleRate)),
+        );
+        // Déclenchement : front montant le plus récent qui laisse `count`
+        // échantillons ; à défaut, les derniers échantillons (défilement).
+        let start = samples.length - count;
+        for (let i = samples.length - count; i > 0; i--) {
           if (samples[i - 1] < 0 && samples[i] >= 0) {
             start = i;
             break;
           }
         }
         const gain = (height / 2) * 0.9 * this.scale();
+        const y = (v: number) => height / 2 - Math.max(-1.1, Math.min(1.1, v)) * gain;
         ctx.strokeStyle = '#7dffb0';
         ctx.lineWidth = 1.5 * ratio;
         ctx.beginPath();
-        for (let i = 0; i < WINDOW; i++) {
-          const x = (i / (WINDOW - 1)) * width;
-          const y = height / 2 - Math.max(-1.1, Math.min(1.1, samples[start + i])) * gain;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+        if (count <= width * 2) {
+          for (let i = 0; i < count; i++) {
+            const x = (i / (count - 1)) * width;
+            if (i === 0) ctx.moveTo(x, y(samples[start + i]));
+            else ctx.lineTo(x, y(samples[start + i]));
+          }
+        } else {
+          // Plus d'échantillons que de pixels : un trait min → max par colonne.
+          for (let x = 0; x < width; x++) {
+            const from = start + Math.floor((x * count) / width);
+            const to = start + Math.floor(((x + 1) * count) / width);
+            let min = Infinity;
+            let max = -Infinity;
+            for (let i = from; i < to; i++) {
+              min = Math.min(min, samples[i]);
+              max = Math.max(max, samples[i]);
+            }
+            if (x === 0) ctx.moveTo(x, y(max));
+            else ctx.lineTo(x, y(max));
+            ctx.lineTo(x, y(min));
+          }
         }
         ctx.stroke();
       };

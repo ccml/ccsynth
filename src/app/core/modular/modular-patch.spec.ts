@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { MODULE_DEFS, MODULE_KINDS, MODULE_LAYOUTS, ROW_HEIGHT } from './modular-defs';
+import {
+  MODULE_DEFS,
+  MODULE_KINDS,
+  MODULE_LAYOUTS,
+  RACK_WIDTH,
+  ROW_HEIGHT,
+  layoutOf,
+} from './modular-defs';
 import {
   EMPTY_PATCH,
   ModularPatch,
@@ -12,6 +19,7 @@ import {
   moveModule,
   parsePatch,
   removeModule,
+  resizeModule,
   setParam,
 } from './modular-patch';
 
@@ -138,5 +146,63 @@ describe('parsePatch', () => {
     expect(patch?.modules[0].params['gain']).toBe(1);
     expect(patch?.cables).toEqual([]);
     expect(parsePatch('x')).toBeNull();
+  });
+});
+
+describe('resizeModule', () => {
+  const scopeAt = (x: number, neighbour?: number): ModularPatch => {
+    let patch = withModules('scope');
+    patch = moveModule(patch, 'm0', x, 0);
+    if (neighbour !== undefined) {
+      const added = addModule(patch, 'vca', 'n');
+      patch = moveModule(added.patch, 'n', neighbour, 0);
+    }
+    return patch;
+  };
+  const width = (patch: ModularPatch) => patch.modules.find((m) => m.id === 'm0')!.width;
+
+  it('borne la largeur et l’aligne sur la grille', () => {
+    expect(width(resizeModule(scopeAt(0), 'm0', 503))).toBe(500);
+    expect(width(resizeModule(scopeAt(0), 'm0', 20))).toBe(MODULE_DEFS.scope.resizable!.min);
+    expect(width(resizeModule(scopeAt(0), 'm0', 99999))).toBe(RACK_WIDTH);
+  });
+
+  it('s’arrête au module suivant et au bord du rack', () => {
+    expect(width(resizeModule(scopeAt(0, 700), 'm0', 1000))).toBe(700);
+    expect(width(resizeModule(scopeAt(1000), 'm0', 1000))).toBe(RACK_WIDTH - 1000);
+  });
+
+  it('revient à la largeur par défaut', () => {
+    const wide = resizeModule(scopeAt(0), 'm0', 600);
+    const reset = resizeModule(wide, 'm0', undefined);
+    expect(width(reset)).toBeUndefined();
+    expect('width' in reset.modules[0]).toBe(false);
+  });
+
+  it('ignore les modules à largeur fixe', () => {
+    const patch = withModules('vca');
+    expect(resizeModule(patch, 'm0', 400)).toBe(patch);
+  });
+
+  it('déplace les jacks avec la largeur', () => {
+    const narrow = layoutOf('scope', 140).inputs['in'].x;
+    const wide = layoutOf('scope', 800).inputs['in'].x;
+    expect(wide).toBeGreaterThan(narrow);
+    expect(layoutOf('scope', 800).width).toBe(800);
+  });
+
+  it('survit à une sauvegarde, et rétrécit si la place manque', () => {
+    const wide = resizeModule(scopeAt(0), 'm0', 600);
+    expect(parsePatch(JSON.parse(JSON.stringify(wide)))).toEqual(wide);
+    const crowded = {
+      modules: [
+        { id: 'n', kind: 'vca', x: 500, row: 0, params: {} },
+        { id: 'm0', kind: 'scope', x: 0, row: 0, params: {}, width: 900 },
+      ],
+      cables: [],
+    };
+    const parsed = parsePatch(crowded)!;
+    expect(parsed.modules.find((m) => m.id === 'm0')).toMatchObject({ x: 0, row: 0 });
+    expect(width(parsed)).toBeUndefined();
   });
 });

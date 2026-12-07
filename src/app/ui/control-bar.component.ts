@@ -7,11 +7,13 @@ import { MIDI_ROUTES, isMidiRoute } from '../core/midi/midi-routing';
 import { MidiRoutingService } from '../core/midi/midi-routing.service';
 import { MODULE_DEFS, MODULE_KINDS, isModuleKind } from '../core/modular/modular-defs';
 import { ModularPatchStore } from '../core/modular/modular-patch.store';
+import { MODULAR_PRESETS } from '../core/modular/modular-presets';
 import { ModularPerformanceService } from '../core/modular/modular-performance.service';
 import { SynthId, WorkspaceService } from '../core/workspace/workspace.service';
 import { SynthPatchStore } from '../core/synth/synth-patch.store';
 import { PRESETS } from '../core/synth/synth-presets';
 import { PanelDisplayService } from '../core/ui/panel-display.service';
+import { version } from '../../../package.json';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -35,6 +37,9 @@ export class ControlBarComponent {
   protected readonly modular = inject(ModularPatchStore);
   private readonly modularPerformance = inject(ModularPerformanceService);
   protected readonly routes = MIDI_ROUTES;
+  /** Version du projet (package.json). */
+  protected readonly version = version;
+  protected readonly modularPresets = MODULAR_PRESETS;
   protected readonly moduleDefs = MODULE_KINDS.map((kind) => MODULE_DEFS[kind]);
 
   protected readonly statusLabel = computed(() => {
@@ -83,6 +88,15 @@ export class ControlBarComponent {
       this.modular.addModule(select.value);
     }
     select.value = '';
+    select.blur();
+  }
+
+  protected loadModularPreset(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    this.modularPerformance.panic();
+    this.modular.loadPreset(select.value);
+    select.value = '';
+    // Rend le focus à la page : les touches du clavier PC rejouent des notes.
     select.blur();
   }
 

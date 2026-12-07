@@ -1,14 +1,15 @@
 import {
   MAX_VOICES,
   MODULE_DEFS,
-  MODULE_LAYOUTS,
   ModuleKind,
   Point,
   RACK_WIDTH,
   ROW_HEIGHT,
   SNAP,
+  clampWidth,
   defaultParams,
   isModuleKind,
+  layoutOf,
 } from './modular-defs';
 import { clampParam } from '../synth/synth-params';
 
@@ -20,6 +21,8 @@ export interface ModuleInstance {
   readonly x: number;
   readonly row: number;
   readonly params: Readonly<Record<string, number>>;
+  /** Largeur choisie (modules redimensionnables) ; absente = largeur par défaut. */
+  readonly width?: number;
 }
 
 export interface PortRef {
@@ -50,7 +53,7 @@ export const newId = (prefix: string) =>
 export const findModule = (patch: ModularPatch, id: string) =>
   patch.modules.find((m) => m.id === id);
 
-export const moduleWidth = (kind: ModuleKind) => MODULE_LAYOUTS[kind].width;
+export const moduleWidth = (kind: ModuleKind, width?: number) => layoutOf(kind, width).width;
 
 /** Le port existe-t-il sur ce module, dans ce sens ? */
 export function hasPort(patch: ModularPatch, ref: PortRef, direction: 'in' | 'out'): boolean {
@@ -68,7 +71,7 @@ export function jackPosition(
   port: string,
   direction: 'in' | 'out',
 ): Point | undefined {
-  const layout = MODULE_LAYOUTS[module.kind];
+  const layout = layoutOf(module.kind, module.width);
   const p = (direction === 'in' ? layout.inputs : layout.outputs)[port];
   return p && { x: module.x + p.x, y: module.row * ROW_HEIGHT + p.y };
 }
@@ -125,7 +128,7 @@ export function channelPairs(source: number, dest: number): [number, number][] {
 function spans(patch: ModularPatch, row: number, exclude?: string): [number, number][] {
   return patch.modules
     .filter((m) => m.row === row && m.id !== exclude)
-    .map((m) => [m.x, m.x + moduleWidth(m.kind)]);
+    .map((m) => [m.x, m.x + moduleWidth(m.kind, m.width)]);
 }
 
 /** La place est-elle libre et dans le rack ? */
@@ -135,8 +138,9 @@ export function fits(
   x: number,
   row: number,
   exclude?: string,
+  customWidth?: number,
 ): boolean {
-  const width = moduleWidth(kind);
+  const width = moduleWidth(kind, customWidth);
   if (x < 0 || row < 0 || x + width > RACK_WIDTH) {
     return false;
   }
@@ -186,13 +190,53 @@ export function moveModule(patch: ModularPatch, id: string, x: number, row: numb
   if (
     !module ||
     (module.x === sx && module.row === row) ||
-    !fits(patch, module.kind, sx, row, id)
+    !fits(patch, module.kind, sx, row, id, module.width)
   ) {
     return patch;
   }
   return {
     ...patch,
     modules: patch.modules.map((m) => (m.id === id ? { ...m, x: sx, row } : m)),
+  };
+}
+
+/**
+ * Change la largeur d'un module redimensionnable (undefined = par défaut),
+ * bornée par sa définition et par le module suivant de la rangée.
+ */
+export function resizeModule(
+  patch: ModularPatch,
+  id: string,
+  width: number | undefined,
+): ModularPatch {
+  const module = findModule(patch, id);
+  const def = module && MODULE_DEFS[module.kind];
+  if (!module || !def?.resizable) {
+    return patch;
+  }
+  let next = width === undefined ? undefined : clampWidth(def, width);
+  const room =
+    Math.min(
+      RACK_WIDTH,
+      ...spans(patch, module.row, id)
+        .map(([a]) => a)
+        .filter((a) => a >= module.x + SNAP),
+    ) - module.x;
+  if (moduleWidth(module.kind, next) > room) {
+    next = room >= def.resizable.min ? clampWidth(def, Math.floor(room / SNAP) * SNAP) : module.width;
+  }
+  if (next === module.width) {
+    return patch;
+  }
+  return {
+    ...patch,
+    modules: patch.modules.map((m) => {
+      if (m.id !== id) {
+        return m;
+      }
+      const { width: _, ...rest } = m;
+      return next === undefined ? rest : { ...rest, width: next };
+    }),
   };
 }
 
@@ -269,8 +313,22 @@ export function parsePatch(raw: unknown): ModularPatch | null {
     }
     const x = typeof m['x'] === 'number' ? snap(m['x']) : -1;
     const row = typeof m['row'] === 'number' ? Math.max(0, Math.floor(m['row'])) : -1;
-    const slot = fits(patch, kind, x, row) ? { x, row } : firstFreeSlot(patch, kind);
-    const module: ModuleInstance = { id: m['id'], kind, ...slot, params };
+    const def = MODULE_DEFS[kind];
+    const width =
+      def.resizable && typeof m['width'] === 'number' && Number.isFinite(m['width'])
+        ? clampWidth(def, m['width'])
+        : undefined;
+    let slot = fits(patch, kind, x, row, undefined, width) ? { x, row } : undefined;
+    // Trop large pour sa place : on essaie la largeur par défaut avant de le déplacer.
+    const keep = slot ? width : undefined;
+    slot ??= fits(patch, kind, x, row) ? { x, row } : firstFreeSlot(patch, kind);
+    const module: ModuleInstance = {
+      id: m['id'],
+      kind,
+      ...slot,
+      params,
+      ...(keep !== undefined && { width: keep }),
+    };
     if (!findModule(patch, module.id)) {
       patch = { ...patch, modules: [...patch.modules, module] };
     }

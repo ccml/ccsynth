@@ -11,6 +11,12 @@ const FILTER_CV_RANGE = 6000;
 /** Excursion de la modulation de fréquence à FM AMT = 1 (cents). */
 const FM_RANGE = 2400;
 const RETRIGGER_GAP = 0.003;
+/**
+ * Gain d'ANALOG IN à LEVEL = 1 (+6 dB) : compense le VOLUME de l'OUTPUT par
+ * défaut (0,7² ≈ -6 dB), le synthé analogique ayant déjà son propre volume.
+ * Câblé tout droit vers la sortie, il garde ainsi le niveau qu'il a en direct.
+ */
+const ANALOG_IN_GAIN = 2;
 
 /** Contexte fourni par le moteur à chaque module. */
 export interface RuntimeEnv {
@@ -429,7 +435,7 @@ class AnalogInRuntime extends ModuleRuntime {
 
   constructor(env: RuntimeEnv, channels: number, params: Record<string, number>) {
     super(env, channels, params);
-    this.out = this.own(new GainNode(this.ctx, { gain: params['level'] }));
+    this.out = this.own(new GainNode(this.ctx, { gain: params['level'] * ANALOG_IN_GAIN }));
     env.analogBus.connect(this.out);
     this.outputs.set('out', [this.out]);
   }
@@ -440,7 +446,7 @@ class AnalogInRuntime extends ModuleRuntime {
   }
 
   protected applyParam(_key: string, value: number): void {
-    this.ramp(this.out.gain, value);
+    this.ramp(this.out.gain, value * ANALOG_IN_GAIN);
   }
 }
 
@@ -768,7 +774,12 @@ export class ScopeRuntime extends ModuleRuntime {
   constructor(env: RuntimeEnv, channels: number, params: Record<string, number>) {
     super(env, channels, params);
     this.analyser = this.own(
-      new AnalyserNode(this.ctx, { fftSize: 2048, channelCount: 1, channelCountMode: 'explicit' }),
+      new AnalyserNode(this.ctx, {
+        // Tampon maximal : TIME va jusqu'à 0,5 s (0,68 s à 48 kHz).
+        fftSize: 32768,
+        channelCount: 1,
+        channelCountMode: 'explicit',
+      }),
     );
     // Gain nul vers la sortie : garantit que l'analyseur est bien calculé.
     this.analyser.connect(this.monoGain(0)).connect(env.master);
@@ -776,7 +787,7 @@ export class ScopeRuntime extends ModuleRuntime {
   }
 
   protected applyParam(): void {
-    /* SCALE n'agit que sur l'affichage */
+    /* TIME et SCALE n'agissent que sur l'affichage */
   }
 }
 

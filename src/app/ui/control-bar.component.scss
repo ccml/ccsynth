@@ -176,3 +176,10 @@ button:disabled {
     text-decoration: line-through;
   }
 }
+
+.version {
+  margin-left: auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #7c7e88;
+}

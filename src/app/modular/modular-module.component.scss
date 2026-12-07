@@ -11,6 +11,10 @@
   -webkit-user-select: none;
 }
 
+:host(.resizing) {
+  z-index: 3;
+}
+
 :host(.moving) {
   z-index: 3;
   opacity: 0.85;
@@ -167,4 +171,34 @@
 
 .jack.out .jack-label {
   color: var(--jack);
+}
+
+.resize {
+  position: absolute;
+  top: 28px;
+  bottom: 4px;
+  right: 0;
+  width: 10px;
+  z-index: 2;
+  cursor: ew-resize;
+  touch-action: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 3px;
+    width: 3px;
+    height: 32px;
+    transform: translateY(-50%);
+    border-left: 1px solid #5d5f68;
+    border-right: 1px solid #5d5f68;
+    opacity: 0.6;
+  }
+
+  &:hover::after,
+  :host(.resizing) &::after {
+    border-color: var(--accent);
+    opacity: 1;
+  }
 }

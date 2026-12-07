@@ -12,8 +12,10 @@ import {
   moveModule,
   parsePatch,
   removeModule,
+  resizeModule,
   setParam,
 } from './modular-patch';
+import { MODULAR_PRESET_INDEX } from './modular-presets';
 
 const STORAGE_KEY = 'ccsynth.modular-patch';
 const SAVE_DELAY_MS = 300;
@@ -45,6 +47,11 @@ export class ModularPatchStore {
     return after !== before;
   }
 
+  /** Largeur d'un module redimensionnable (undefined = par défaut). */
+  resizeModule(id: string, width: number | undefined): void {
+    this.update(resizeModule(this._patch(), id, width));
+  }
+
   setParam(id: string, param: string, value: number): void {
     this.update(setParam(this._patch(), id, param, value));
   }
@@ -59,6 +66,13 @@ export class ModularPatchStore {
 
   loadDefault(): void {
     this.update(createDefaultPatch());
+  }
+
+  loadPreset(id: string): void {
+    const preset = MODULAR_PRESET_INDEX[id];
+    if (preset) {
+      this.update(preset.patch);
+    }
   }
 
   clear(): void {

@@ -37,6 +37,7 @@
         <app-scope-display
           class="scope"
           [moduleId]="module().id"
+          [time]="module().params['time']"
           [scale]="module().params['scale']"
         />
       }
@@ -65,6 +66,17 @@
     class="band outputs"
     [style.top.px]="layout().outputsTop"
     [style.height.px]="layout().height - 4 - layout().outputsTop"
+  ></div>
+}
+
+@if (def().resizable) {
+  <div
+    class="resize"
+    data-resize
+    role="separator"
+    aria-orientation="vertical"
+    [attr.aria-label]="'Largeur de ' + def().title"
+    title="Glisser pour redimensionner · double-clic = largeur par défaut"
   ></div>
 }
 

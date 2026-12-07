@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import {
   MODULE_DEFS,
-  MODULE_LAYOUTS,
   ModuleParamDef,
   PORT_COLORS,
   PortDef,
   Point,
   SEQ_STEPS,
+  layoutOf,
 } from '../core/modular/modular-defs';
 import type { ModuleInstance } from '../core/modular/modular-patch';
 import { fromNormalized, toNormalized } from '../core/synth/synth-params';
@@ -27,6 +27,7 @@ import { ScopeDisplayComponent } from './scope-display.component';
     '[style.height.px]': 'layout().height',
     '[style.--accent]': 'def().accent',
     '[class.moving]': 'moving()',
+    '[class.resizing]': 'width() !== undefined',
     '[attr.data-module]': 'module().id',
   },
 })
@@ -38,12 +39,16 @@ export class ModularModuleComponent {
   readonly connected = input<ReadonlySet<string>>(new Set());
   readonly step = input<number | undefined>(undefined);
   readonly moving = input(false);
+  /** Largeur affichée pendant un redimensionnement. */
+  readonly width = input<number | undefined>(undefined);
 
   readonly paramChange = output<{ param: string; value: number }>();
   readonly remove = output<void>();
 
   protected readonly def = computed(() => MODULE_DEFS[this.module().kind]);
-  protected readonly layout = computed(() => MODULE_LAYOUTS[this.module().kind]);
+  protected readonly layout = computed(() =>
+    layoutOf(this.module().kind, this.width() ?? this.module().width),
+  );
   protected readonly steps = Array.from({ length: SEQ_STEPS }, (_, i) => i);
   protected readonly seqLength = computed(() => (this.module().params['length'] ?? 7) + 1);
 

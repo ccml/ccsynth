@@ -2,13 +2,15 @@
   <div
     #rack
     class="rack"
-    [class.dragging]="drag()"
+    [class.dragging]="drag()?.type === 'move' || drag()?.type === 'cable'"
+    [class.resizing]="drag()?.type === 'resize'"
     [style.width.px]="rackWidth"
     [style.height.px]="rows() * rowHeight"
     (pointerdown)="onPointerDown($event)"
     (pointermove)="onPointerMove($event)"
     (pointerup)="onPointerUp($event)"
     (pointercancel)="onPointerCancel()"
+    (dblclick)="onDoubleClick($event)"
   >
     @for (row of rowIndexes(); track row) {
       <div class="rail" [style.top.px]="row * rowHeight"></div>
@@ -20,6 +22,7 @@
         [module]="module"
         [position]="position(module)"
         [moving]="drag()?.type === 'move' && $any(drag()).module === module.id"
+        [width]="resizeWidth(module)"
         [channels]="store.channels().get(module.id) ?? 1"
         [connected]="connected().get(module.id) ?? noPorts"
         [step]="engine.steps()[module.id]"
