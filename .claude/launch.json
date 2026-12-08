@@ -10,6 +10,19 @@
       "port": 4200
     },
     {
+      "name": "ccsynth-lan",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "ng",
+        "serve",
+        "--host",
+        "0.0.0.0",
+        "--ssl"
+      ],
+      "port": 4200,
+      "url": "https://localhost:4200"
+    },
+    {
       "name": "ccsynth-prod",
       "runtimeExecutable": "python3",
       "runtimeArgs": [

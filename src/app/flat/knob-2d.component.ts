@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { KnobSpec, formatParamValue, fromNormalized } from '../core/synth/synth-params';
 
-/** Course angulaire : 270°, de 7h à 5h (identique au rendu 3D). */
+/** Course angulaire : 270°, de 7h à 5h. */
 const SWEEP_DEG = 270;
 const START_DEG = -SWEEP_DEG / 2;
 
@@ -39,7 +39,7 @@ interface Drag {
 }
 
 /**
- * Potentiomètre 2D (SVG). Mêmes gestes que la version 3D : glisser
+ * Potentiomètre 2D (SVG). Gestes : glisser
  * verticalement (Maj = fin), molette, double-clic = défaut, clic sur un
  * sélecteur = option suivante. Accessible au clavier (rôle slider).
  */

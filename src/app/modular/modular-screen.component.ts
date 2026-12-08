@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  DestroyRef,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -30,6 +32,21 @@ import { Keyboard2dComponent } from '../flat/keyboard-2d.component';
 import { ModularModuleComponent } from './modular-module.component';
 
 const POINTER_VELOCITY = 0.8;
+
+/** Paliers de zoom du rack (1 = taille réelle). */
+const ZOOM_STEPS = [0.5, 0.6, 0.7, 0.8, 0.9, 1] as const;
+const ZOOM_KEY = 'ccsynth.modular.zoom';
+
+type ZoomMode = 'fit' | number;
+
+function loadZoomMode(): ZoomMode {
+  try {
+    const value = Number(localStorage.getItem(ZOOM_KEY));
+    return ZOOM_STEPS.includes(value as (typeof ZOOM_STEPS)[number]) ? value : 'fit';
+  } catch {
+    return 'fit';
+  }
+}
 
 type Direction = 'in' | 'out';
 
@@ -89,6 +106,54 @@ export class ModularScreenComponent {
   protected readonly engine = inject(ModularEngine);
   private readonly performance = inject(ModularPerformanceService);
   private readonly rack = viewChild.required<ElementRef<HTMLElement>>('rack');
+  private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
+
+  protected readonly minZoom = ZOOM_STEPS[0];
+  protected readonly maxZoom = ZOOM_STEPS[ZOOM_STEPS.length - 1];
+  /** 'fit' : le rack s'ajuste à la largeur disponible ; sinon zoom fixe. */
+  protected readonly zoomMode = signal<ZoomMode>(loadZoomMode());
+  private readonly availableWidth = signal(RACK_WIDTH);
+  protected readonly zoom = computed(() => {
+    const mode = this.zoomMode();
+    if (mode !== 'fit') {
+      return mode;
+    }
+    const fit = this.availableWidth() / RACK_WIDTH;
+    return Math.min(this.maxZoom, Math.max(this.minZoom, fit));
+  });
+  protected readonly zoomPercent = computed(() => Math.round(this.zoom() * 100));
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const el = this.scroller().nativeElement;
+      const observer = new ResizeObserver(() => this.availableWidth.set(el.clientWidth));
+      observer.observe(el);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
+
+  protected zoomBy(direction: 1 | -1): void {
+    const current = this.zoom();
+    const next =
+      direction > 0
+        ? ZOOM_STEPS.find((z) => z > current + 0.001)
+        : [...ZOOM_STEPS].reverse().find((z) => z < current - 0.001);
+    this.setZoomMode(next ?? (direction > 0 ? this.maxZoom : this.minZoom));
+  }
+
+  protected setZoomMode(mode: ZoomMode): void {
+    this.zoomMode.set(mode);
+    try {
+      if (mode === 'fit') {
+        localStorage.removeItem(ZOOM_KEY);
+      } else {
+        localStorage.setItem(ZOOM_KEY, String(mode));
+      }
+    } catch {
+      /* stockage indisponible */
+    }
+  }
 
   protected readonly activeNotes = this.performance.activeNotes;
   protected readonly rackWidth = RACK_WIDTH;
@@ -388,8 +453,10 @@ export class ModularScreenComponent {
   }
 
   private rackPoint(event: PointerEvent): Point {
+    // Le rack est mis à l'échelle (transform) : on revient en coordonnées du rack.
     const rect = this.rack().nativeElement.getBoundingClientRect();
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    const zoom = this.zoom();
+    return { x: (event.clientX - rect.left) / zoom, y: (event.clientY - rect.top) / zoom };
   }
 
   private capture(event: PointerEvent): void {

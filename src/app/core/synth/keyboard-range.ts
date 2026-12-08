@@ -1,4 +1,4 @@
-/** Clavier 4 octaves : C2 (36) à C6 (84), commun aux rendus 2D et 3D. */
+/** Clavier 4 octaves : C2 (36) à C6 (84), commun aux deux synthés. */
 export const FIRST_NOTE = 36;
 export const LAST_NOTE = 84;
 

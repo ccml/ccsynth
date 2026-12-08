@@ -1,17 +1,9 @@
-<main class="shell" [class.flat]="flat()">
+<main class="shell">
   @if (workspace.screen() === 'modular') {
     @defer (on immediate) {
       <app-modular-screen class="modular" />
     } @placeholder {
       <div class="message">Chargement du synthé modulaire…</div>
-    }
-  } @else if (view.view() === '3d') {
-    @defer (on immediate) {
-      <app-synth-scene class="scene" />
-    } @placeholder {
-      <div class="message">Chargement du rendu 3D…</div>
-    } @error {
-      <div class="message">Impossible de charger le rendu 3D (WebGL requis).</div>
     }
   } @else {
     @defer (on immediate) {
@@ -49,7 +41,7 @@
       retirer · déplacer un module par son titre · ANALOG IN capte le synthé analogique · clavier PC : rangées Z/W–M et
       Q/A–I, flèches ←/→ = octave
     } @else {
-      Glisser verticalement sur un potentiomètre (Maj = fin) · molette · Tab + ↑/↓ en 2D · double-clic = valeur par défaut ·
+      Glisser verticalement sur un potentiomètre (Maj = fin) · molette · Tab + ↑/↓ · double-clic = valeur par défaut ·
       clic sur un sélecteur = option suivante · clavier PC : rangées Z/W–M et Q/A–I, flèches ←/→ = octave ·
       MIDI Learn : cliquer un potentiomètre puis tourner un knob du clavier (Échap = terminer)
     }

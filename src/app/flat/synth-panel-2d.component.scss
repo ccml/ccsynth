@@ -1,11 +1,15 @@
 :host {
+  flex: 1;
   display: flex;
   justify-content: center;
   padding: 16px;
   box-sizing: border-box;
 }
 
+/* Le synthé occupe toute la hauteur disponible : les potentiomètres suivent la
+   hauteur de l'écran et le clavier absorbe le reste (pliable, tablette…). */
 .synth {
+  --knob-size: clamp(60px, min(8vh, 9vw), 92px);
   display: flex;
   width: 100%;
   max-width: 1480px;
@@ -153,14 +157,70 @@
   color: #8b8d96;
 }
 
+.panel {
+  flex: 1 0 auto;
+  align-content: center;
+}
+
 .keyboard-scroll {
+  flex: 1 1 0;
+  display: flex;
+  min-height: 140px;
+  max-height: 44vh;
   overflow-x: auto;
+  overflow-y: hidden;
   padding: 0 10px 12px;
 }
 
 .keyboard {
+  flex: 1 0 720px;
   min-width: 720px;
-  height: clamp(140px, 22vh, 220px);
+}
+
+/* Tablette / écran pliable (≈ 7–8 pouces) : tout le synthé, clavier compris,
+   tient dans l'écran en portrait comme en paysage. */
+@media (max-width: 1100px) {
+  :host {
+    padding: 8px;
+  }
+
+  .cheek {
+    flex-basis: 12px;
+  }
+
+  .panel {
+    padding: 10px 6px 12px;
+    row-gap: 12px;
+  }
+
+  .section h2 {
+    margin-bottom: 6px;
+  }
+
+  .knobs {
+    gap: 6px 4px;
+  }
+
+  .strip {
+    padding: 4px 18px;
+  }
+
+  .brand {
+    font-size: 17px;
+  }
+
+  .keyboard-scroll {
+    padding-bottom: 8px;
+  }
+
+  .keyboard-scroll {
+    min-height: 130px;
+  }
+
+  .keyboard {
+    flex-basis: 640px;
+    min-width: 640px;
+  }
 }
 
 /* Mobile : deux sections par ligne, bords réduits. */
@@ -187,7 +247,7 @@
     padding: 8px 12px;
   }
 
-  .keyboard {
-    height: 160px;
+  .keyboard-scroll {
+    min-height: 160px;
   }
 }

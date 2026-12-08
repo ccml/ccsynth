@@ -1,6 +1,6 @@
 /**
  * Modèle déclaratif des paramètres du synthétiseur.
- * Chaque paramètre est décrit une seule fois ici ; l'UI 3D, le moteur audio
+ * Chaque paramètre est décrit une seule fois ici ; l'UI, le moteur audio
  * et le mapping MIDI CC s'appuient tous sur ces descripteurs.
  */
 

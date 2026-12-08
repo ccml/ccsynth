@@ -3,14 +3,14 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  width: 72px;
+  width: var(--knob-size, 72px);
   user-select: none;
   -webkit-user-select: none;
 }
 
 .knob {
-  width: 72px;
-  height: 72px;
+  width: var(--knob-size, 72px);
+  height: var(--knob-size, 72px);
   overflow: visible;
   cursor: ns-resize;
   touch-action: none;

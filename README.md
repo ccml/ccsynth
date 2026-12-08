@@ -1,6 +1,6 @@
 # CCSynth
 
-Simulateur de synthétiseur analogique soustractif en Angular 22, rendu 3D avec Babylon.js 9 ou 2D (SVG/HTML), jouable au clavier MIDI (Web MIDI API), à la souris ou au clavier d'ordinateur.
+Simulateur de synthétiseur analogique soustractif en Angular 22 (SVG/HTML), accompagné d'un synthé modulaire, jouable au clavier MIDI (Web MIDI API), à la souris ou au clavier d'ordinateur.
 
 ## Démarrage
 
@@ -30,15 +30,11 @@ src/app/
   core/input/
     performance.service.ts      Agrège les sources de notes et pilote le moteur
     computer-keyboard.service.ts  Clavier PC (event.code : AZERTY et QWERTY)
-  scene/                   Babylon.js (chargé en différé via @defer)
-    synth-stage.ts         Scène : boîtier, panneau, potentiomètres, clavier, LCD, LED
-    knob.ts, keyboard-3d.ts
-    babylon-setup.ts       Enregistrement explicite des extensions Babylon 9 (tree-shaking)
-  flat/                    Vue 2D (SVG/HTML, sans WebGL, chargée en différé)
+  flat/                    Panneau du synthé analogique (SVG/HTML, chargé en différé)
     synth-panel-2d.*       Panneau, afficheur, LED MIDI, clavier
     knob-2d.component.ts   Potentiomètre SVG (souris, tactile, clavier, lecteur d'écran)
     keyboard-2d.component.ts  Clavier 4 octaves multi-touch avec glissando
-  core/ui/panel-display.service.ts  Texte de l'afficheur et mode de vue 2D/3D (communs aux deux rendus)
+  core/ui/panel-display.service.ts  Texte de l'afficheur LCD
   core/audio/              AudioContext partagé, bus de sortie du synthé analogique
   core/workspace/          Écran affiché (analogique / modulaire)
   core/midi/midi-routing*  Routage des entrées MIDI vers les synthés
@@ -78,7 +74,7 @@ Menu « Preset » de la barre : Piano électrique, Orgue, Guitare pincée, Basse
 
 ### MIDI learn
 
-Bouton « MIDI Learn » : cliquer un potentiomètre 3D (anneau orange), puis tourner un knob du clavier MIDI ; l'association apparaît sur l'afficheur (anneau vert = potentiomètre associé). Un knob ne pilote qu'un potentiomètre et inversement. « Dissocier » retire l'association du potentiomètre choisi, « Défaut » restaure CC7/71/74, Échap ou un nouveau clic sur le bouton termine. Les associations sont sauvegardées dans le navigateur et priment sur les CC standards (molette, sustain). Les knobs doivent envoyer des CC absolus (0–127).
+Bouton « MIDI Learn » : cliquer un potentiomètre (anneau orange), puis tourner un knob du clavier MIDI ; l'association apparaît sur l'afficheur (anneau vert = potentiomètre associé). Un knob ne pilote qu'un potentiomètre et inversement. « Dissocier » retire l'association du potentiomètre choisi, « Défaut » restaure CC7/71/74, Échap ou un nouveau clic sur le bouton termine. Les associations sont sauvegardées dans le navigateur et priment sur les CC standards (molette, sustain). Les knobs doivent envoyer des CC absolus (0–127).
 
 ## Synthé modulaire
 
@@ -103,13 +99,11 @@ Onglets « Analogique / Modulaire » de la barre : les deux synthés tournent en
 
 Toutes les entrées sont écoutées. Le menu des entrées MIDI de la barre route chaque clavier vers l'écran affiché (par défaut), l'analogique, le modulaire, les deux, ou l'ignore (mémorisé par entrée). Un Note Off va toujours au synthé qui a reçu la note. Le clavier PC joue le synthé de l'écran affiché ; « Panic » coupe les deux.
 
-## Vue 2D
+## Interaction
 
-Bouton « Vue 2D / 3D » de la barre (choix mémorisé). La vue 2D est imposée si WebGL est indisponible. Elle reprend le panneau de face avec les mêmes gestes que la 3D, se lit au lecteur d'écran, s'utilise au clavier (Tab puis ↑/↓, Page ↑/↓, Début/Fin, Entrée = valeur par défaut ; ←/→ restent dédiées à l'octave) et s'adapte aux écrans de téléphone. Le chunk 2D pèse ~16 kB, contre ~920 kB pour Babylon.js, qui n'est alors pas chargé.
+Glisser verticalement sur un potentiomètre (Maj = réglage fin), molette, double-clic = valeur par défaut, clic sur un sélecteur = option suivante. Le panneau se lit au lecteur d'écran et s'utilise au clavier (Tab puis ↑/↓, Page ↑/↓, Début/Fin, Entrée = valeur par défaut ; ←/→ restent dédiées à l'octave).
 
-## Interaction 3D
-
-Glisser verticalement sur un potentiomètre (Maj = réglage fin), molette, double-clic = valeur par défaut, clic sur un sélecteur = option suivante. Clavier PC : rangée Z/W..M (octave courante), rangée Q/A..I (octave suivante), flèches gauche/droite pour changer d'octave.
+Les deux synthés tiennent sur un écran de tablette ou de pliable 7,6" (paysage privilégié, ≈ 980 × 740 px CSS) : clavier toujours visible, rack modulaire zoomable (− / + / « Ajuster »). Clavier PC : rangée Z/W..M (octave courante), rangée Q/A..I (octave suivante), flèches gauche/droite pour changer d'octave.
 
 ## Déploiement
 

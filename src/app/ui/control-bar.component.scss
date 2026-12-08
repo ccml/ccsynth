@@ -177,6 +177,39 @@ button:disabled {
   }
 }
 
+/* Tablette : barre plus dense, cibles tactiles conservées (≥ 32 px). */
+@media (max-width: 1100px) {
+  .bar {
+    gap: 6px 10px;
+    padding: 6px 8px;
+  }
+
+  .group {
+    gap: 6px;
+    padding-right: 10px;
+  }
+
+  button,
+  select,
+  .routing summary {
+    min-height: 32px;
+    box-sizing: border-box;
+  }
+
+  .value {
+    min-width: 60px;
+  }
+}
+
+@media (pointer: coarse) {
+  button,
+  select,
+  .routing summary {
+    min-height: 36px;
+    min-width: 36px;
+  }
+}
+
 .version {
   margin-left: auto;
   font-size: 11px;

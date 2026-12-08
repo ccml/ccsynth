@@ -1,7 +1,7 @@
 {
-  "name": "CCSynth — synthétiseur analogique 3D",
+  "name": "CCSynth — synthétiseurs analogique et modulaire",
   "short_name": "CCSynth",
-  "description": "Synthétiseur analogique 3D jouable au clavier et en MIDI, hors ligne.",
+  "description": "Synthétiseurs analogique et modulaire jouables au clavier et en MIDI, hors ligne.",
   "lang": "fr",
   "display": "standalone",
   "orientation": "landscape",

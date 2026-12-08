@@ -1,13 +1,13 @@
 .shell {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100vw;
   height: 100vh;
-  overflow: hidden;
-}
-
-.scene {
-  position: absolute;
-  inset: 0;
+  /* Hauteur réellement visible sur mobile/tablette (barres du navigateur). */
+  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .message {
@@ -18,17 +18,28 @@
 }
 
 .toolbar {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  right: 12px;
+  z-index: 2;
+  order: -1;
+  flex: none;
   display: flex;
   justify-content: center;
-  pointer-events: none;
+  padding: 12px 12px 0;
 
-  ::ng-deep .bar {
-    pointer-events: auto;
+  @media (min-width: 900px) {
+    position: sticky;
+    top: 0;
   }
+}
+
+/* Le modulaire occupe la hauteur restante : le rack défile, le clavier reste visible. */
+.modular {
+  flex: 1 1 0;
+  min-height: 420px;
+}
+
+.panel-2d {
+  flex: 1 0 auto;
+  display: flex;
 }
 
 .power {
@@ -64,50 +75,24 @@
 }
 
 .help {
-  position: absolute;
-  bottom: 10px;
-  left: 0;
-  right: 0;
+  flex: none;
+  padding: 0 12px 10px;
   text-align: center;
   font-size: 12px;
   color: #7c7e88;
-  pointer-events: none;
 }
 
-/* Vue 2D : flux normal, défilement vertical si l'écran est petit. */
-.shell.flat {
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-
-  .toolbar {
-    position: static;
-    z-index: 2;
-    order: -1;
-    flex: none;
-    padding: 12px 12px 0;
-
-    @media (min-width: 900px) {
-      position: sticky;
-      top: 0;
-    }
-  }
-
-  .modular {
-    flex: 1 0 auto;
-  }
-
-  .panel-2d {
-    flex: 1 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
+/* Écran tactile ou tablette en paysage (pliable 7,6" ≈ 980 × 740) : l'aide
+   (raccourcis clavier/souris) est masquée pour laisser la place à l'instrument. */
+@media (pointer: coarse), (max-width: 1100px) and (max-height: 820px) {
   .help {
-    position: static;
-    flex: none;
-    padding: 0 12px 10px;
+    display: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .toolbar {
+    padding: 6px 8px 0;
   }
 }
 

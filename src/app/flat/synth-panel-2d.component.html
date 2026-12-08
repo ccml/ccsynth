@@ -7,7 +7,7 @@
           <h2>{{ section.title }}</h2>
           <div
             class="knobs"
-            [style.grid-template-columns]="'repeat(' + section.columns + ', 72px)'"
+            [style.grid-template-columns]="'repeat(' + section.columns + ', var(--knob-size, 72px))'"
           >
             @for (desc of section.params; track desc.key) {
               <app-knob-2d

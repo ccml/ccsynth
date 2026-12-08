@@ -12,7 +12,6 @@ import { ModularPerformanceService } from '../core/modular/modular-performance.s
 import { SynthId, WorkspaceService } from '../core/workspace/workspace.service';
 import { SynthPatchStore } from '../core/synth/synth-patch.store';
 import { PRESETS } from '../core/synth/synth-presets';
-import { PanelDisplayService } from '../core/ui/panel-display.service';
 import { version } from '../../../package.json';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -30,7 +29,6 @@ export class ControlBarComponent {
   protected readonly mapping = inject(MidiMappingService);
   private readonly performance = inject(PerformanceService);
   protected readonly store = inject(SynthPatchStore);
-  protected readonly panel = inject(PanelDisplayService);
   protected readonly presets = PRESETS;
   protected readonly workspace = inject(WorkspaceService);
   protected readonly routing = inject(MidiRoutingService);

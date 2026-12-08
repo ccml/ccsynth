@@ -1,4 +1,10 @@
-<div class="rack-scroll">
+<div class="rack-area">
+<div class="rack-scroll" #scroller>
+  <div
+    class="rack-sizer"
+    [style.width.px]="rackWidth * zoom()"
+    [style.height.px]="rows() * rowHeight * zoom()"
+  >
   <div
     #rack
     class="rack"
@@ -6,6 +12,7 @@
     [class.resizing]="drag()?.type === 'resize'"
     [style.width.px]="rackWidth"
     [style.height.px]="rows() * rowHeight"
+    [style.transform]="'scale(' + zoom() + ')'"
     (pointerdown)="onPointerDown($event)"
     (pointermove)="onPointerMove($event)"
     (pointerup)="onPointerUp($event)"
@@ -59,6 +66,15 @@
       }
     </svg>
   </div>
+  </div>
+</div>
+
+<div class="zoom" role="group" aria-label="Zoom du rack">
+  <button type="button" aria-label="Zoom arrière" [disabled]="zoom() <= minZoom" (click)="zoomBy(-1)">−</button>
+  <span class="zoom-value">{{ zoomPercent() }} %</span>
+  <button type="button" aria-label="Zoom avant" [disabled]="zoom() >= maxZoom" (click)="zoomBy(1)">+</button>
+  <button type="button" [class.active]="zoomMode() === 'fit'" title="Ajuster le rack à la largeur de l'écran" (click)="setZoomMode('fit')">Ajuster</button>
+</div>
 </div>
 
 <div class="keyboard-scroll">

@@ -39,8 +39,7 @@ const ACCENTS: Readonly<Record<SectionId, string>> = {
 };
 
 /**
- * Version 2D du synthétiseur (SVG + HTML, sans WebGL) : même panneau, mêmes
- * gestes et mêmes services que la scène 3D, en vue de face.
+ * Panneau du synthétiseur analogique (SVG + HTML) en vue de face.
  */
 @Component({
   selector: 'app-synth-panel-2d',
