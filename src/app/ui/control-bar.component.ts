@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ComputerKeyboardService } from '../core/input/computer-keyboard.service';
 import { PerformanceService } from '../core/input/performance.service';
 import { MidiInputService } from '../core/midi/midi-input.service';
@@ -13,6 +13,16 @@ import { SynthId, WorkspaceService } from '../core/workspace/workspace.service';
 import { SynthPatchStore } from '../core/synth/synth-patch.store';
 import { PRESETS } from '../core/synth/synth-presets';
 import { version } from '../../../package.json';
+
+const COLLAPSED_KEY = 'ccsynth.toolbar.collapsed';
+
+function loadCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -39,6 +49,18 @@ export class ControlBarComponent {
   protected readonly version = version;
   protected readonly modularPresets = MODULAR_PRESETS;
   protected readonly moduleDefs = MODULE_KINDS.map((kind) => MODULE_DEFS[kind]);
+  /** Barre repliée : seuls le choix du synthé et Panic restent visibles (mémorisé). */
+  protected readonly collapsed = signal(loadCollapsed());
+
+  protected toggleCollapsed(): void {
+    const next = !this.collapsed();
+    this.collapsed.set(next);
+    try {
+      localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0');
+    } catch {
+      /* stockage indisponible */
+    }
+  }
 
   protected readonly statusLabel = computed(() => {
     switch (this.midi.status()) {

@@ -210,6 +210,20 @@ button:disabled {
   }
 }
 
+/* Barre repliée : une seule ligne, l'instrument récupère la hauteur. */
+.bar.collapsed .extra {
+  display: none;
+}
+
+.toggle {
+  border-right: none;
+  padding-right: 0;
+
+  .collapsed & {
+    margin-left: auto;
+  }
+}
+
 .version {
   margin-left: auto;
   font-size: 11px;

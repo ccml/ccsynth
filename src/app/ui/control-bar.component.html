@@ -1,4 +1,4 @@
-<section class="bar" aria-label="Contrôles">
+<section class="bar" [class.collapsed]="collapsed()" aria-label="Contrôles">
   <div class="group">
     <div class="segmented tabs" role="tablist" aria-label="Instrument">
       <button type="button" role="tab" [class.active]="workspace.screen() === 'analog'"
@@ -8,7 +8,7 @@
     </div>
   </div>
 
-  <div class="group">
+  <div class="group extra">
     <span class="led" [class.on]="midi.status() === 'ready'"></span>
     @if (midi.status() === 'ready' && midi.inputs().length > 0) {
       <details class="routing">
@@ -36,7 +36,7 @@
     }
   </div>
 
-  <div class="group">
+  <div class="group extra">
     <span class="label">Clavier PC</span>
     <button type="button" aria-label="Octave inférieure" (click)="keyboard.shiftOctave(-1)">−</button>
     <span class="value">{{ octaveRange() }}</span>
@@ -44,7 +44,7 @@
   </div>
 
   @if (workspace.screen() === 'analog') {
-    <div class="group">
+    <div class="group extra">
       <button type="button" [class.active]="mapping.learning()" [attr.aria-pressed]="mapping.learning()" (click)="mapping.toggleLearning()"
         title="Cliquer un potentiomètre puis tourner un knob du clavier MIDI">
         MIDI Learn
@@ -56,7 +56,7 @@
       }
     </div>
 
-    <div class="group">
+    <div class="group extra">
       <span class="label">Preset</span>
       <select aria-label="Preset" [value]="store.preset()?.id ?? ''" (change)="selectPreset($event)">
         <option value="" disabled>—</option>
@@ -70,7 +70,7 @@
       <button type="button" (click)="resetPatch()">Init patch</button>
     </div>
   } @else {
-    <div class="group">
+    <div class="group extra">
       <select aria-label="Ajouter un module" (change)="addModule($event)">
         <option value="" selected>+ Ajouter un module…</option>
         @for (def of moduleDefs; track def.kind) {
@@ -92,5 +92,10 @@
     <button type="button" class="danger" (click)="panic()" title="Coupe toutes les notes des deux synthés">Panic</button>
   </div>
 
-  <div class="group version" title="Version de CCSynth">v{{ version }}</div>
+  <div class="group extra version" title="Version de CCSynth">v{{ version }}</div>
+
+  <div class="group toggle">
+    <button type="button" [attr.aria-expanded]="!collapsed()" [title]="collapsed() ? 'Afficher tous les contrôles' : 'Replier les contrôles pour agrandir l’instrument'"
+      (click)="toggleCollapsed()">{{ collapsed() ? 'Contrôles ▾' : '▴' }}</button>
+  </div>
 </section>

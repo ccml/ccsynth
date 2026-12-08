@@ -8,6 +8,11 @@
   height: 100dvh;
   overflow-x: hidden;
   overflow-y: auto;
+  box-sizing: border-box;
+  /* Android bord à bord (barre des tâches Samsung, barre de navigation) et
+     encoches : l'instrument reste dans la zone réellement visible. */
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 
 .message {
@@ -100,7 +105,7 @@
 .update {
   position: fixed;
   left: 50%;
-  bottom: 40px;
+  bottom: calc(40px + env(safe-area-inset-bottom, 0px));
   z-index: 20;
   transform: translateX(-50%);
   display: flex;

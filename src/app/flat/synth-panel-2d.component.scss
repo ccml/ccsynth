@@ -163,7 +163,8 @@
 }
 
 .keyboard-scroll {
-  flex: 1 1 0;
+  /* L'espace libre va surtout au clavier (jusqu'à 44 % de l'écran). */
+  flex: 50 1 0;
   display: flex;
   min-height: 140px;
   max-height: 44vh;
