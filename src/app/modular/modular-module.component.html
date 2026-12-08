@@ -15,7 +15,7 @@
   </button>
 </header>
 
-@for (param of def().params; track param.id) {
+@for (param of knobs(); track param.id) {
   <app-knob-2d
     class="knob"
     size="sm"
@@ -53,9 +53,21 @@
               {{ tempo() }}<small>BPM</small>
             }
           </span>
-          <div class="steps">
+          <div class="steps" role="group" aria-label="Pas du séquenceur (toucher pour rendre muet)">
             @for (i of steps; track i) {
-              <span class="step" [class.on]="step() === i" [class.off]="i >= seqLength()"></span>
+              <button
+                type="button"
+                class="step"
+                [class.on]="step() === i"
+                [class.off]="i >= seqLength()"
+                [class.muted]="!stepEnabled(i)"
+                [attr.aria-pressed]="stepEnabled(i)"
+                [attr.aria-label]="'Pas ' + (i + 1)"
+                [title]="'Pas ' + (i + 1) + (stepEnabled(i) ? ' : actif (toucher pour le rendre muet)' : ' : muet (toucher pour le réactiver)')"
+                (click)="toggleStep(i)"
+              >
+                <span class="led"></span>
+              </button>
             }
           </div>
         </div>

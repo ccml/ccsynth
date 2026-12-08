@@ -7,6 +7,7 @@ import {
   Point,
   SEQ_STEPS,
   layoutOf,
+  visibleParams,
 } from '../core/modular/modular-defs';
 import type { ModuleInstance } from '../core/modular/modular-patch';
 import { fromNormalized, toNormalized } from '../core/synth/synth-params';
@@ -46,6 +47,8 @@ export class ModularModuleComponent {
   readonly remove = output<void>();
 
   protected readonly def = computed(() => MODULE_DEFS[this.module().kind]);
+  /** Potentiomètres de la face avant (sans les réglages cachés). */
+  protected readonly knobs = computed(() => visibleParams(this.def()));
   protected readonly layout = computed(() =>
     layoutOf(this.module().kind, this.width() ?? this.module().width),
   );
@@ -55,6 +58,15 @@ export class ModularModuleComponent {
   protected readonly tempo = computed(() => Math.round(this.module().params['tempo'] ?? 120));
   /** Une horloge câblée sur CLOCK remplace le tempo interne. */
   protected readonly externalClock = computed(() => this.connected().has('in:clock'));
+
+  /** Pas actif (joue) ou muet (avance sans GATE). */
+  protected stepEnabled(index: number): boolean {
+    return (this.module().params[`on${index}`] ?? 1) >= 0.5;
+  }
+
+  protected toggleStep(index: number): void {
+    this.paramChange.emit({ param: `on${index}`, value: this.stepEnabled(index) ? 0 : 1 });
+  }
 
   protected normalized(param: ModuleParamDef): number {
     return toNormalized(param, this.module().params[param.id]);

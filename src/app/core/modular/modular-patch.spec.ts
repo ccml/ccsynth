@@ -5,7 +5,9 @@ import {
   MODULE_LAYOUTS,
   RACK_WIDTH,
   ROW_HEIGHT,
+  SEQ_STEPS,
   layoutOf,
+  visibleParams,
 } from './modular-defs';
 import {
   EMPTY_PATCH,
@@ -146,6 +148,34 @@ describe('parsePatch', () => {
     expect(patch?.modules[0].params['gain']).toBe(1);
     expect(patch?.cables).toEqual([]);
     expect(parsePatch('x')).toBeNull();
+  });
+});
+
+describe('pas muets du séquenceur', () => {
+  it('sont actifs par défaut, y compris dans un ancien patch', () => {
+    const patch = parsePatch({
+      modules: [{ id: 's', kind: 'seq', x: 0, row: 0, params: { tempo: 90 } }],
+      cables: [],
+    });
+    const params = patch!.modules[0].params;
+    for (let i = 0; i < SEQ_STEPS; i++) {
+      expect(params[`on${i}`]).toBe(1);
+    }
+    expect(params['tempo']).toBe(90);
+  });
+
+  it('se basculent et survivent à une sauvegarde', () => {
+    const muted = setParam(withModules('seq'), 'm0', 'on2', 0);
+    expect(muted.modules[0].params['on2']).toBe(0);
+    const reloaded = parsePatch(JSON.parse(JSON.stringify(muted)));
+    expect(reloaded!.modules[0].params['on2']).toBe(0);
+    expect(reloaded!.modules[0].params['on3']).toBe(1);
+  });
+
+  it('n’ajoutent pas de potentiomètre en face avant', () => {
+    const def = MODULE_DEFS.seq;
+    expect(visibleParams(def)).toHaveLength(SEQ_STEPS + 3);
+    expect(Object.keys(layoutOf('seq').knobs)).toHaveLength(SEQ_STEPS + 3);
   });
 });
 

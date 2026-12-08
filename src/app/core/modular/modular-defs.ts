@@ -42,7 +42,15 @@ export interface PortDef {
   readonly kind: PortKind;
 }
 
-export type ModuleParamDef = KnobSpec & { readonly id: string };
+export type ModuleParamDef = KnobSpec & {
+  readonly id: string;
+  /** Réglage sans potentiomètre en face avant (piloté par un autre contrôle). */
+  readonly hidden?: boolean;
+};
+
+/** Réglages affichés en potentiomètres sur la face avant. */
+export const visibleParams = (def: ModuleDef): readonly ModuleParamDef[] =>
+  def.params.filter((p) => !p.hidden);
 
 export interface ModuleDef {
   readonly kind: ModuleKind;
@@ -277,6 +285,11 @@ const DEFS: readonly ModuleDef[] = [
       knob('tempo', 'TEMPO', 30, 300, 120, { unit: 'bpm', decimals: 0 }),
       knob('gate', 'GATE', 0.05, 0.95, 0.5),
       selector('length', 'LENGTH', ['1', '2', '3', '4', '5', '6', '7', '8'], 7),
+      // Pas actifs / muets : basculés en touchant la LED du pas.
+      ...Array.from({ length: SEQ_STEPS }, (_, i) => ({
+        ...selector(`on${i}`, `PAS ${i + 1}`, ['OFF', 'ON'], 1),
+        hidden: true,
+      })),
     ],
     inputs: [port('clock', 'CLOCK', 'gate'), port('reset', 'RESET', 'gate')],
     outputs: [port('pitch', 'V/OCT', 'pitch'), port('gate', 'GATE', 'gate')],
@@ -393,7 +406,7 @@ export function moduleLayout(def: ModuleDef, customWidth?: number): ModuleLayout
   const left = (width - def.columns * KNOB_CELL_W) / 2;
 
   const knobs: Record<string, Point> = {};
-  def.params.forEach((p, i) => {
+  visibleParams(def).forEach((p, i) => {
     knobs[p.id] = {
       x: left + (i % def.columns) * KNOB_CELL_W,
       y: HEADER + Math.floor(i / def.columns) * KNOB_CELL_H,
@@ -419,7 +432,7 @@ export function moduleLayout(def: ModuleDef, customWidth?: number): ModuleLayout
   const height = ROW_HEIGHT - 10;
   const outputs = placeJacks(def.outputs, height - 6);
   const inputs = placeJacks(def.inputs, outputs.top - 4);
-  const knobRows = Math.ceil(def.params.length / def.columns);
+  const knobRows = Math.ceil(visibleParams(def).length / def.columns);
   const display = def.display
     ? { y: HEADER + knobRows * KNOB_CELL_H + 4, height: def.display }
     : undefined;

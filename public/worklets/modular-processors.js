@@ -128,8 +128,17 @@ class SequencerProcessor extends AudioWorkletProcessor {
       maxValue: 24,
       automationRate: 'k-rate',
     }));
+    // Pas actif (1) ou muet (0) : un pas muet avance sans envoyer de GATE.
+    const enabled = Array.from({ length: STEPS }, (_, i) => ({
+      name: `on${i}`,
+      defaultValue: 1,
+      minValue: 0,
+      maxValue: 1,
+      automationRate: 'k-rate',
+    }));
     return [
       ...steps,
+      ...enabled,
       { name: 'tempo', defaultValue: 120, minValue: 1, maxValue: 600, automationRate: 'k-rate' },
       { name: 'gate', defaultValue: 0.5, minValue: 0.01, maxValue: 0.99, automationRate: 'k-rate' },
       { name: 'length', defaultValue: 8, minValue: 1, maxValue: STEPS, automationRate: 'k-rate' },
@@ -190,7 +199,8 @@ class SequencerProcessor extends AudioWorkletProcessor {
       }
       const semitones = this.step < 0 ? 0 : Math.round(parameters[`step${this.step}`][0]);
       pitchOut[i] = semitones / 12;
-      gateOut[i] = gate && this.step >= 0 ? 1 : 0;
+      const active = this.step >= 0 && parameters[`on${this.step}`][0] >= 0.5;
+      gateOut[i] = gate && active ? 1 : 0;
     }
     return true;
   }
