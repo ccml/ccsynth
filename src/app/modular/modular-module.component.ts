@@ -51,6 +51,10 @@ export class ModularModuleComponent {
   );
   protected readonly steps = Array.from({ length: SEQ_STEPS }, (_, i) => i);
   protected readonly seqLength = computed(() => (this.module().params['length'] ?? 7) + 1);
+  /** Tempo de l'horloge interne du séquenceur, en BPM entiers. */
+  protected readonly tempo = computed(() => Math.round(this.module().params['tempo'] ?? 120));
+  /** Une horloge câblée sur CLOCK remplace le tempo interne. */
+  protected readonly externalClock = computed(() => this.connected().has('in:clock'));
 
   protected normalized(param: ModuleParamDef): number {
     return toNormalized(param, this.module().params[param.id]);

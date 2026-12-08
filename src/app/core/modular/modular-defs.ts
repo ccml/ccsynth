@@ -266,7 +266,7 @@ const DEFS: readonly ModuleDef[] = [
     accent: '#b78cff',
     polyphony: 'mono',
     columns: 4,
-    display: 14,
+    display: 26,
     params: [
       ...Array.from({ length: SEQ_STEPS }, (_, i) =>
         knob(`step${i}`, `STEP ${i + 1}`, -12, 12, [0, 3, 7, 12, 10, 7, 3, 5][i], {

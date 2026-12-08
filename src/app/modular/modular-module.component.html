@@ -42,10 +42,22 @@
         />
       }
       @case ('seq') {
-        <div class="steps">
-          @for (i of steps; track i) {
-            <span class="step" [class.on]="step() === i" [class.off]="i >= seqLength()"></span>
-          }
+        <div class="seq-display">
+          <span
+            class="tempo"
+            [title]="externalClock() ? 'Horloge externe (entrée CLOCK câblée)' : 'Tempo de l’horloge interne'"
+          >
+            @if (externalClock()) {
+              EXT
+            } @else {
+              {{ tempo() }}<small>BPM</small>
+            }
+          </span>
+          <div class="steps">
+            @for (i of steps; track i) {
+              <span class="step" [class.on]="step() === i" [class.off]="i >= seqLength()"></span>
+            }
+          </div>
         </div>
       }
     }
