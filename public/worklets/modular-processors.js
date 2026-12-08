@@ -154,9 +154,18 @@ class SequencerProcessor extends AudioWorkletProcessor {
     listenConnections(this);
   }
 
-  advance(length) {
+  /**
+   * Signale le pas au thread principal avec son instant audio exact
+   * (`currentTime` du bloc + position de l'échantillon), pour que la LED
+   * s'allume quand le pas sort des haut-parleurs et non quand il est calculé.
+   */
+  notify(sample) {
+    this.port.postMessage({ step: this.step, time: currentTime + sample / sampleRate });
+  }
+
+  advance(length, sample) {
     this.step = (this.step + 1) % length;
-    this.port.postMessage(this.step);
+    this.notify(sample);
   }
 
   process(inputs, outputs, parameters) {
@@ -182,7 +191,7 @@ class SequencerProcessor extends AudioWorkletProcessor {
         // Horloge externe : chaque front montant avance d'un pas.
         const high = clockIn[i] > THRESHOLD;
         if (high && !this.clock) {
-          this.advance(length);
+          this.advance(length, i);
         }
         this.clock = high;
         gate = high;
@@ -190,12 +199,13 @@ class SequencerProcessor extends AudioWorkletProcessor {
         this.phase += increment;
         if (this.phase >= 1) {
           this.phase -= Math.floor(this.phase);
-          this.advance(length);
+          this.advance(length, i);
         }
         gate = this.phase < gateLength;
       }
       if (this.step >= length) {
         this.step = 0;
+        this.notify(i);
       }
       const semitones = this.step < 0 ? 0 : Math.round(parameters[`step${this.step}`][0]);
       pitchOut[i] = semitones / 12;

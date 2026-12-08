@@ -637,7 +637,35 @@ class SequencerRuntime extends WorkletRuntime {
       inputs: ['clock', 'reset'],
       outputs: ['pitch', 'gate'],
     });
-    this.nodes[0].port.onmessage = (event: MessageEvent<number>) => env.onStep(event.data);
+    this.nodes[0].port.onmessage = (event: MessageEvent<{ step: number; time: number }>) =>
+      this.schedule(event.data.step, event.data.time);
+  }
+
+  private readonly pending = new Set<ReturnType<typeof setTimeout>>();
+
+  /**
+   * Le worklet calcule le son en avance sur ce qui sort des haut-parleurs
+   * (latence de sortie : souvent 100-300 ms sur Android, plus en Bluetooth).
+   * La LED attend donc l'instant où le pas est réellement entendu.
+   */
+  private schedule(step: number, time: number): void {
+    const ctx = this.env.ctx;
+    const stamp = ctx.getOutputTimestamp?.();
+    let delayMs: number;
+    if (stamp?.contextTime && stamp.performanceTime) {
+      delayMs = (time - stamp.contextTime) * 1000 + (stamp.performanceTime - performance.now());
+    } else {
+      delayMs = (time - ctx.currentTime + ctx.baseLatency + (ctx.outputLatency || 0)) * 1000;
+    }
+    if (delayMs <= 1) {
+      this.env.onStep(step);
+      return;
+    }
+    const id = setTimeout(() => {
+      this.pending.delete(id);
+      this.env.onStep(step);
+    }, delayMs);
+    this.pending.add(id);
   }
 
   protected override workletValue(key: string, value: number): number {
@@ -647,6 +675,10 @@ class SequencerRuntime extends WorkletRuntime {
 
   override dispose(): void {
     this.nodes[0].port.onmessage = null;
+    for (const id of this.pending) {
+      clearTimeout(id);
+    }
+    this.pending.clear();
     super.dispose();
   }
 }
