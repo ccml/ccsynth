@@ -10,6 +10,7 @@
    hauteur de l'écran et le clavier absorbe le reste (pliable, tablette…). */
 .synth {
   --knob-size: clamp(60px, min(8vh, 9vw), 92px);
+  --knob-size: clamp(60px, min(8dvh, 9vw), 92px);
   display: flex;
   width: 100%;
   max-width: 1480px;
@@ -168,6 +169,7 @@
   display: flex;
   min-height: 140px;
   max-height: 44vh;
+  max-height: 44dvh;
   overflow-x: auto;
   overflow-y: hidden;
   padding: 0 10px 12px;

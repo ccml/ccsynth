@@ -43,7 +43,9 @@
 }
 
 .panel-2d {
-  flex: 1 0 auto;
+  /* Comme le modulaire : limité à la hauteur visible (hors barre système), le
+     clavier absorbe la différence ; défilement seulement sous la hauteur minimale. */
+  flex: 1 1 0;
   display: flex;
 }
 

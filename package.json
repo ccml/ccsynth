@@ -1,6 +1,6 @@
 {
   "name": "ccsynth",
-  "version": "1.0.15",
+  "version": "1.0.18",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
