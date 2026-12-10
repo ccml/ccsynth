@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { LooperPadsService } from '../looper/looper-pads.service';
 import { NotePerformer } from '../input/note-performer';
 import { PerformanceService } from '../input/performance.service';
 import { ModularPerformanceService } from '../modular/modular-performance.service';
@@ -20,6 +21,8 @@ export class MidiRoutingService {
     analog: inject(PerformanceService),
     modular: inject(ModularPerformanceService),
   };
+
+  private readonly pads = inject(LooperPadsService);
 
   private readonly _routes = signal<Record<string, MidiRoute>>(this.load());
   readonly routes = this._routes.asReadonly();
@@ -56,6 +59,13 @@ export class MidiRoutingService {
   }
 
   private dispatch({ inputId, message }: MidiEvent): void {
+    // Pads du looper : prioritaires, quel que soit l'écran ou la route. Le
+    // Note Off d'une note jouée avant son association passe quand même.
+    const heldBefore =
+      message.type === 'noteOff' && this.held.has(`${inputId}\u0000${message.note}`);
+    if (this.pads.handleMidi(message) && !heldBefore) {
+      return;
+    }
     const source = `midi:${inputId}`;
     let targets = routeTargets(this.routeOf(inputId), this.workspace.screen());
     if (message.type === 'noteOn' || message.type === 'noteOff') {

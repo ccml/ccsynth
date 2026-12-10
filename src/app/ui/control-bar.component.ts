@@ -12,6 +12,7 @@ import { ModularPerformanceService } from '../core/modular/modular-performance.s
 import { SynthId, WorkspaceService } from '../core/workspace/workspace.service';
 import { SynthPatchStore } from '../core/synth/synth-patch.store';
 import { PRESETS } from '../core/synth/synth-presets';
+import { LooperComponent } from './looper.component';
 import { version } from '../../../package.json';
 
 const COLLAPSED_KEY = 'ccsynth.toolbar.collapsed';
@@ -31,6 +32,7 @@ const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './control-bar.component.html',
   styleUrl: './control-bar.component.scss',
+  imports: [LooperComponent],
   host: { '(window:keydown.escape)': 'mapping.setLearning(false)' },
 })
 export class ControlBarComponent {

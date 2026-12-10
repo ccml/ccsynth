@@ -1,0 +1,222 @@
+:host {
+  display: contents;
+}
+
+.looper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button,
+summary {
+  font: inherit;
+  color: #e8e8ec;
+  background: #23252c;
+  border: 1px solid #3a3d47;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #ff8a3d;
+  }
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.danger:hover {
+  border-color: #ff4d4d;
+  color: #ff8080;
+}
+
+/* Boutons de transport : anneau de progression, couleurs franches
+   (rouge = enregistre, jaune = joue / couche préparée). Éteints, ils gardent
+   un contour de leur couleur. */
+.ctl {
+  --ring: #6b6d76;
+  --fill: #23252c;
+  --ink: #e8e8ec;
+  min-width: 44px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--ink);
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--fill), var(--fill)) padding-box,
+    conic-gradient(#fff calc(var(--progress, 0) * 1turn), var(--ring) 0) border-box;
+
+  &:hover:not(:disabled) {
+    border-color: transparent;
+    filter: brightness(1.15);
+  }
+}
+
+.rec {
+  --ring: #ff3b3b;
+  --ink: #ff6b6b;
+
+  &.on {
+    --fill: #ff3b3b;
+    --ink: #fff;
+    box-shadow: 0 0 10px rgba(255, 59, 59, 0.6);
+  }
+}
+
+.dub,
+.play {
+  --ring: #ffd400;
+  --ink: #ffd400;
+
+  &.on {
+    --fill: #ffd400;
+    --ink: #111;
+  }
+}
+
+/* Couche préparée : clignote en attendant REC. */
+.dub.on {
+  animation: armed 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes armed {
+  to {
+    opacity: 0.45;
+  }
+}
+
+.time {
+  min-width: 44px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #a9abb5;
+}
+
+.layers {
+  min-width: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #ffd400;
+}
+
+.options {
+  position: relative;
+
+  summary {
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+}
+
+.popover {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #16171c;
+  border: 1px solid #3a3d47;
+  border-radius: 8px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: #a9abb5;
+  }
+
+  input {
+    accent-color: #ffd400;
+  }
+}
+
+h3 {
+  margin: 4px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid #2c2e36;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #e8e8ec;
+}
+
+.pad {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 6px;
+
+  .name {
+    white-space: nowrap;
+  }
+
+  .cc {
+    min-width: 72px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: #6b6d76;
+
+    &.assigned {
+      color: #ffd400;
+    }
+  }
+
+  button.learning {
+    color: #111;
+    background: #ffd400;
+    border-color: #ffd400;
+  }
+}
+
+.received {
+  margin: 0;
+  font-size: 12px;
+  color: #a9abb5;
+
+  span {
+    color: #7dffb0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .none {
+    color: #ff6b6b;
+  }
+}
+
+.hint {
+  margin: 0;
+  color: #7c7e88;
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  button,
+  summary {
+    min-height: 32px;
+    box-sizing: border-box;
+  }
+}
+
+@media (pointer: coarse) {
+  button,
+  summary {
+    min-height: 36px;
+    min-width: 36px;
+  }
+
+}

@@ -54,7 +54,7 @@ export class ModularEngine implements NoteEngine {
       release: 0.15,
     });
     this.master = new GainNode(ctx, { gain: 1 });
-    this.master.connect(limiter).connect(ctx.destination);
+    this.master.connect(limiter).connect(this.audio.mixBus!);
     this._ready.set(true);
   }
 

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AudioContextService } from './core/audio/audio-context.service';
 import { AppUpdateService } from './core/pwa/app-update.service';
 import { ComputerKeyboardService } from './core/input/computer-keyboard.service';
+import { LooperService } from './core/looper/looper.service';
 import { MidiInputService } from './core/midi/midi-input.service';
 import { MidiRoutingService } from './core/midi/midi-routing.service';
 import { ModularEngine } from './core/modular/modular-engine.service';
@@ -26,6 +27,7 @@ export class App {
   private readonly engine = inject(SynthEngine);
   private readonly modular = inject(ModularEngine);
   private readonly midi = inject(MidiInputService);
+  private readonly looper = inject(LooperService);
 
   constructor() {
     // Écoute du clavier d'ordinateur et aiguillage MIDI dès le démarrage.
@@ -35,6 +37,6 @@ export class App {
 
   protected async powerOn(): Promise<void> {
     await Promise.all([this.engine.start(), this.midi.connect()]);
-    await this.modular.start();
+    await Promise.all([this.modular.start(), this.looper.start()]);
   }
 }

@@ -1,0 +1,60 @@
+<div class="looper" role="group" aria-label="Looper" [attr.data-state]="looper.state()">
+  <button type="button" class="ctl rec" [class.on]="recording()" [style.--progress]="recording() ? looper.progress() : 0"
+    [disabled]="!looper.ready()" [title]="recTitle()" [attr.aria-label]="recTitle()" (click)="looper.send('recStop')">
+    ● REC
+  </button>
+  <button type="button" class="ctl dub" [class.on]="looper.armed()" [attr.aria-pressed]="looper.armed()"
+    [disabled]="!canArm()" [title]="looper.armed() ? 'Annuler la nouvelle couche' : 'Préparer une nouvelle couche (REC lance son enregistrement)'"
+    (click)="looper.send('arm')">
+    + COUCHE
+  </button>
+  <button type="button" class="ctl play" [class.on]="playing()" [style.--progress]="playing() ? looper.progress() : 0"
+    [disabled]="looper.state() === 'empty'" [title]="playing() ? 'Arrêter la boucle' : 'Jouer la boucle'"
+    [attr.aria-label]="playing() ? 'Arrêter la boucle' : 'Jouer la boucle'" (click)="looper.send('playStop')">
+    {{ playing() ? '■' : '▶' }}
+  </button>
+  <span class="time">{{ time() }}</span>
+  @if (looper.layers() > 0) {
+    <span class="layers" [title]="looper.layers() + ' couche(s) dans la pile'">×{{ looper.layers() }}</span>
+  }
+  <button type="button" [title]="looper.canUndo() ? 'Supprimer la dernière couche de la pile' : 'Supprimer la boucle (retour à zéro)'" aria-label="Supprimer la dernière couche"
+    [disabled]="looper.state() === 'empty'" (click)="looper.send('undo')">↶</button>
+  <button type="button" class="danger" aria-label="Effacer la boucle" title="Effacer la boucle"
+    [disabled]="looper.state() === 'empty'" (click)="looper.send('clear')">✕</button>
+  <details class="options" (toggle)="onToggle($event)">
+    <summary title="Réglages et pads MIDI du looper">⋯</summary>
+    <div class="popover">
+      <label>
+        <span>Volume boucle</span>
+        <input type="range" min="0" max="1.5" step="0.01" [value]="looper.level()" (input)="setLevel($event)" />
+      </label>
+      <label>
+        <span>Feedback overdub</span>
+        <input type="range" min="0" max="1" step="0.01" [value]="looper.feedback()" (input)="setFeedback($event)" />
+      </label>
+      <p class="hint">Feedback &lt; 100 % : les anciennes couches s’estompent à chaque overdub.</p>
+
+      <h3>Pads MIDI</h3>
+      <p class="hint">Cliquer « Learn » puis frapper le pad (note ou CC). Échap = annuler.</p>
+      @for (pad of padDefs; track pad.id) {
+        <div class="pad" [title]="pad.description">
+          <span class="name">{{ pad.label }}</span>
+          <span class="cc" [class.assigned]="pads.label(pad.id)">
+            @if (pads.learning() === pad.id) {
+              Frappez…
+            } @else {
+              {{ pads.label(pad.id) ?? '—' }}
+            }
+          </span>
+          <button type="button" [class.learning]="pads.learning() === pad.id" [attr.aria-pressed]="pads.learning() === pad.id"
+            (click)="pads.toggleLearn(pad.id)">Learn</button>
+          <button type="button" class="danger" [attr.aria-label]="'Dissocier ' + pad.label"
+            [disabled]="pads.mapping()[pad.id] === undefined" (click)="pads.unassign(pad.id)">✕</button>
+        </div>
+      }
+      <p class="received" aria-live="polite">
+        Reçu : <span [class.none]="!pads.lastMessage()">{{ pads.lastMessage() ?? 'aucun message MIDI' }}</span>
+      </p>
+    </div>
+  </details>
+</div>
