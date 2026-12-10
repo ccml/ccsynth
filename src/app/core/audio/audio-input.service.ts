@@ -11,7 +11,16 @@ import {
 } from './audio-input';
 import { AudioContextService } from './audio-context.service';
 
-export type AudioInputStatus = 'off' | 'pending' | 'on' | 'denied' | 'unsupported' | 'error';
+export type AudioInputStatus =
+  | 'off'
+  | 'pending'
+  | 'on'
+  /** Refus de l'utilisateur, mémorisé par le navigateur pour ce site. */
+  | 'denied'
+  /** Interdit par le serveur (en-tête Permissions-Policy). */
+  | 'blocked'
+  | 'unsupported'
+  | 'error';
 
 export interface AudioInputDevice {
   readonly id: string;
@@ -57,6 +66,7 @@ export class AudioInputService {
   private readonly _level = signal(0);
   private readonly _clip = signal(false);
   private readonly _autoMs = signal<number | null>(null);
+  private readonly _diagnostic = signal<string | null>(null);
 
   readonly status = this._status.asReadonly();
   readonly devices = this._devices.asReadonly();
@@ -67,6 +77,8 @@ export class AudioInputService {
   readonly clip = this._clip.asReadonly();
   /** Part automatique de la compensation (ms), connue une fois l'entrée active. */
   readonly autoMs = this._autoMs.asReadonly();
+  /** Détail technique du dernier échec (erreur, permission, politique). */
+  readonly diagnostic = this._diagnostic.asReadonly();
   readonly on = computed(() => this._status() === 'on');
   readonly maxGain = MAX_INPUT_GAIN;
   readonly minOffset = MIN_OFFSET_MS;
@@ -95,16 +107,13 @@ export class AudioInputService {
     if (this._status() === 'unsupported' || this._status() === 'pending' || this.chain) {
       return;
     }
-    const ctx = await this.audio.start();
-    const bus = this.audio.externalBus;
-    const output = this.audio.outputBus;
-    if (!bus || !output) {
-      return;
-    }
     this._status.set('pending');
     const { deviceId } = this._settings();
     let stream: MediaStream;
     try {
+      // Demande lancée tout de suite, sans attente préalable : sur mobile,
+      // Chrome peut refuser sans rien afficher une demande qui ne suit pas
+      // directement le geste de l'utilisateur.
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           deviceId: deviceId ? { exact: deviceId } : undefined,
@@ -117,16 +126,31 @@ export class AudioInputService {
       });
     } catch (error) {
       const name = (error as DOMException)?.name;
+      void this.diagnose(error as DOMException);
       if (name === 'OverconstrainedError' && deviceId) {
         // Périphérique débranché : on repart sur celui par défaut.
         this._status.set('off');
         this.update({ deviceId: null });
         return this.enable();
       }
-      this._status.set(name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : 'error');
+      this._status.set(
+        name === 'NotAllowedError' || name === 'SecurityError'
+          ? this.blockedByPolicy()
+            ? 'blocked'
+            : 'denied'
+          : 'error',
+      );
       return;
     }
 
+    const ctx = await this.audio.start();
+    const bus = this.audio.externalBus;
+    const output = this.audio.outputBus;
+    if (!bus || !output) {
+      stream.getTracks().forEach((t) => t.stop());
+      this._status.set('off');
+      return;
+    }
     const settings = this._settings();
     const source = new MediaStreamAudioSourceNode(ctx, { mediaStream: stream });
     const gain = new GainNode(ctx, { gain: settings.gain });
@@ -146,6 +170,7 @@ export class AudioInputService {
     this.applyLatency();
 
     this._status.set('on');
+    this._diagnostic.set(null);
     this.update({ enabled: true });
     await this.refreshDevices();
   }
@@ -200,6 +225,41 @@ export class AudioInputService {
     const auto = this._autoMs();
     return auto === null ? null : Math.max(0, Math.round(auto + this._settings().offsetMs));
   });
+
+  /**
+   * Rassemble ce qui permet de comprendre un refus : l'erreur du navigateur
+   * (« Permission denied by system » = autorisation Android de Chrome),
+   * l'état de la permission du site et la politique du document.
+   */
+  private async diagnose(error: DOMException): Promise<void> {
+    const parts = [`${error?.name ?? 'Erreur'} : ${error?.message || '—'}`];
+    try {
+      const permission = await navigator.permissions?.query({
+        name: 'microphone' as PermissionName,
+      });
+      if (permission) {
+        parts.push(`permission du site : ${permission.state}`);
+      }
+    } catch {
+      /* requête non prise en charge */
+    }
+    const policy = (
+      document as Document & { featurePolicy?: { allowsFeature(feature: string): boolean } }
+    ).featurePolicy;
+    parts.push(
+      `politique : ${policy ? (policy.allowsFeature('microphone') ? 'micro autorisé' : 'micro interdit') : 'inconnue'}`,
+    );
+    parts.push(`contexte ${window.isSecureContext ? 'sécurisé' : 'NON sécurisé'}`);
+    this._diagnostic.set(parts.join(' · '));
+  }
+
+  /** Le micro est-il interdit par la politique du document (en-tête du serveur) ? */
+  private blockedByPolicy(): boolean {
+    const policy = (
+      document as Document & { featurePolicy?: { allowsFeature(feature: string): boolean } }
+    ).featurePolicy;
+    return policy ? !policy.allowsFeature('microphone') : false;
+  }
 
   private applyLatency(): void {
     const ctx = this.audio.ctx;

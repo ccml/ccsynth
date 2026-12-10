@@ -67,8 +67,11 @@
           [disabled]="input.status() === 'unsupported'" (click)="input.toggle()">
           {{ input.on() ? 'Couper l’entrée' : 'Activer l’entrée' }}
         </button>
-        <span class="status" [class.bad]="input.status() === 'denied' || input.status() === 'error'">{{ inputStatus() }}</span>
+        <span class="status" [class.bad]="input.status() === 'denied' || input.status() === 'blocked' || input.status() === 'error'">{{ inputStatus() }}</span>
       </div>
+      @if (input.diagnostic() && !input.on()) {
+        <p class="hint diag">{{ input.diagnostic() }}</p>
+      }
       @if (input.on()) {
         @if (input.devices().length > 1) {
           <label>

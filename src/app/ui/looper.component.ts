@@ -30,7 +30,9 @@ export class LooperComponent {
       case 'pending':
         return 'Demande d’accès…';
       case 'denied':
-        return 'Accès refusé par le navigateur';
+        return 'Micro refusé : vérifier l’autorisation Micro de Chrome dans les réglages Android, puis celle du site (cadenas)';
+      case 'blocked':
+        return 'Micro interdit par le serveur (en-tête Permissions-Policy)';
       case 'unsupported':
         return 'Non disponible (HTTPS requis)';
       case 'error':
