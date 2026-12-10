@@ -12,6 +12,8 @@ const WORKLET_URLS = ['worklets/modular-processors.js', 'worklets/looper-process
  *   analogBus ─┐
  *              ├─► mixBus ──► outputBus ─► limiteur ─► haut-parleurs
  *   modulaire ─┘      └─► looper ─┘
+ *   entrée audio ─► externalBus ─┘ (enregistrée par le looper, jamais
+ *                                    envoyée directement aux haut-parleurs)
  */
 @Injectable({ providedIn: 'root' })
 export class AudioContextService {
@@ -19,6 +21,7 @@ export class AudioContextService {
   private bus?: GainNode;
   private mix?: GainNode;
   private output?: GainNode;
+  private external?: GainNode;
   private starting?: Promise<AudioContext>;
   private analogDirect = true;
 
@@ -46,6 +49,11 @@ export class AudioContextService {
   /** Entrée de la sortie générale (limiteur puis haut-parleurs). */
   get outputBus(): GainNode | undefined {
     return this.output;
+  }
+
+  /** Entrée audio externe (micro, carte son), destinée au looper. */
+  get externalBus(): GainNode | undefined {
+    return this.external;
   }
 
   /** Doit être appelé suite à un geste utilisateur (politique autoplay). */
@@ -92,6 +100,7 @@ export class AudioContextService {
     this.output.connect(limiter).connect(ctx.destination);
     this.mix = new GainNode(ctx, { gain: 1 });
     this.mix.connect(this.output);
+    this.external = new GainNode(ctx, { gain: 1 });
     this.bus = new GainNode(ctx, { gain: 1 });
     this.setAnalogDirect(this.analogDirect);
     try {

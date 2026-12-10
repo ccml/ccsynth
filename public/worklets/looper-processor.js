@@ -3,6 +3,12 @@
  * ne renvoie que la boucle : le jeu en direct passe à côté, il n'est donc
  * jamais doublé.
  *
+ * Deux entrées :
+ *   0 : les synthés, captés à l'instant où ils sont produits (aucun retard) ;
+ *   1 : l'entrée audio externe (micro, carte son). Elle arrive en retard de
+ *       l'aller-retour carte son (sortie + entrée) : elle est écrite
+ *       `extDelay` échantillons plus tôt dans la boucle pour rester calée.
+ *
  * États : empty → recording → playing ⇄ overdubbing, stopped.
  * Commandes (port.postMessage({ type })) :
  *   recStop : lance / termine un enregistrement. Boucle vide : première prise.
@@ -14,6 +20,7 @@
  *   undo    : retire la couche du dessus de la pile (plusieurs niveaux) ;
  *             sur la boucle de base, efface tout (retour à zéro)
  *   clear
+ *   { type: 'inputLatency', samples } : compensation de l'entrée externe
  *   { type: 'grid', samples } : grille de quantisation de la première prise
  *             (0 = libre). La longueur est arrondie au multiple le plus proche :
  *             en avance, la prise continue jusqu'à la fin de la grille ; en
@@ -76,12 +83,18 @@ class LooperProcessor extends AudioWorkletProcessor {
     this.gridSamples = 0;
     /** Fin de prise demandée en avance : on enregistre jusqu'à cette longueur. */
     this.closeAt = 0;
+    /** Compensation de l'entrée externe (échantillons). */
+    this.extDelay = 0;
+    /** Échantillons externes encore attendus après la fin d'une prise ou d'une couche. */
+    this.extTail = 0;
 
     this.port.onmessage = (event) => {
       const data = event.data;
       if (data.type === 'grid') {
         this.gridSamples = Math.max(0, Math.floor(data.samples) || 0);
         this.report();
+      } else if (data.type === 'inputLatency') {
+        this.extDelay = Math.max(0, Math.floor(data.samples) || 0);
       } else {
         this.command(data.type);
       }
@@ -97,6 +110,7 @@ class LooperProcessor extends AudioWorkletProcessor {
           this.play();
         } else if (this.state === 'playing' || this.state === 'overdubbing') {
           this.state = 'stopped';
+          this.extTail = 0;
         }
         break;
       case 'arm':
@@ -110,7 +124,7 @@ class LooperProcessor extends AudioWorkletProcessor {
           this.closeLoop();
         } else if (this.state === 'overdubbing') {
           // Fin de la nouvelle couche : elle est gardée.
-          this.state = 'playing';
+          this.endOverdub();
         } else if (this.armed) {
           if (this.state === 'stopped') {
             this.play();
@@ -152,6 +166,7 @@ class LooperProcessor extends AudioWorkletProcessor {
         this.position = 0;
         this.closing = 0;
         this.closeAt = 0;
+        this.extTail = 0;
         this.resetHistory();
         break;
     }
@@ -164,6 +179,7 @@ class LooperProcessor extends AudioWorkletProcessor {
   startRecording() {
     this.resetHistory();
     this.closeAt = 0;
+    this.extTail = 0;
     this.buffers[0].fill(0);
     this.buffers[1].fill(0);
     this.length = 0;
@@ -214,6 +230,14 @@ class LooperProcessor extends AudioWorkletProcessor {
     this.closeAt = 0;
     this.amp = 1;
     this.state = 'playing';
+    // L'entrée externe, en retard, finit d'arriver pendant le début de la lecture.
+    this.extTail = this.extDelay;
+  }
+
+  /** Fin d'une couche : l'entrée externe en retard continue d'arriver un instant. */
+  endOverdub() {
+    this.state = 'playing';
+    this.extTail = this.extDelay;
   }
 
   startOverdub() {
@@ -258,6 +282,7 @@ class LooperProcessor extends AudioWorkletProcessor {
     }
     // L'emplacement libéré resservira à la prochaine couche.
     this.nextSlot = slot;
+    this.extTail = 0;
   }
 
   resetHistory() {
@@ -283,9 +308,13 @@ class LooperProcessor extends AudioWorkletProcessor {
 
   process(inputs, outputs, parameters) {
     const input = inputs[0];
+    const ext = inputs[1] ?? [];
     const output = outputs[0];
     const inL = input[0];
     const inR = input[1] ?? input[0];
+    const extL = ext[0];
+    const extR = ext[1] ?? ext[0];
+    const delay = this.extDelay;
     const outL = output[0];
     const outR = output[1] ?? output[0];
     const frames = outL.length;
@@ -298,9 +327,18 @@ class LooperProcessor extends AudioWorkletProcessor {
       const xL = inL ? inL[i] : 0;
       const xR = inR ? inR[i] : 0;
 
+      const eL = extL ? extL[i] : 0;
+      const eR = extR ? extR[i] : 0;
+
       if (this.state === 'recording') {
         bufL[this.position] = xL;
         bufR[this.position] = xR;
+        // Entrée externe : écrite plus tôt pour compenser son retard.
+        const e = this.position - delay;
+        if (e >= 0) {
+          bufL[e] += eL;
+          bufR[e] += eR;
+        }
         outL[i] = 0;
         outR[i] = 0;
         this.position++;
@@ -343,6 +381,19 @@ class LooperProcessor extends AudioWorkletProcessor {
       } else if (this.state === 'overdubbing') {
         bufL[p] = oldL * feedback + xL;
         bufR[p] = oldR * feedback + xR;
+      }
+
+      // Entrée externe : même couche, écrite `delay` échantillons plus tôt.
+      if (active && (this.state === 'overdubbing' || this.extTail > 0)) {
+        let e = (p - delay) % this.length;
+        if (e < 0) {
+          e += this.length;
+        }
+        bufL[e] += eL;
+        bufR[e] += eR;
+        if (this.state !== 'overdubbing') {
+          this.extTail--;
+        }
       }
 
       // Seule l'ancienne couche sort : la nouvelle s'entend déjà en direct.

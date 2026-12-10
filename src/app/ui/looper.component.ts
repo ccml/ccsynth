@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { AudioInputService } from '../core/audio/audio-input.service';
 import { LOOPER_PADS } from '../core/looper/looper-pads';
 import { LooperPadsService } from '../core/looper/looper-pads.service';
 import { BEATS_PER_BAR, LOOP_GRIDS, MAX_BPM, MIN_BPM, isLoopGrid } from '../core/looper/looper-tempo';
@@ -20,6 +21,29 @@ import { ModularPatchStore } from '../core/modular/modular-patch.store';
 export class LooperComponent {
   protected readonly looper = inject(LooperService);
   protected readonly pads = inject(LooperPadsService);
+  protected readonly input = inject(AudioInputService);
+  /** Libellé de l'état de l'entrée audio. */
+  protected readonly inputStatus = computed(() => {
+    switch (this.input.status()) {
+      case 'on':
+        return 'Active';
+      case 'pending':
+        return 'Demande d’accès…';
+      case 'denied':
+        return 'Accès refusé par le navigateur';
+      case 'unsupported':
+        return 'Non disponible (HTTPS requis)';
+      case 'error':
+        return 'Périphérique indisponible';
+      case 'off':
+        return 'Coupée';
+    }
+  });
+  /** Gain d'entrée en dB, pour l'affichage. */
+  protected readonly gainDb = computed(() => {
+    const gain = this.input.settings().gain;
+    return gain <= 0 ? '−∞' : `${(20 * Math.log10(gain)).toFixed(1)} dB`;
+  });
   protected readonly padDefs = LOOPER_PADS;
   protected readonly grids = LOOP_GRIDS;
   protected readonly beatChoices = BEATS_PER_BAR;
@@ -94,6 +118,23 @@ export class LooperComponent {
 
   protected setBeatsPerBar(event: Event): void {
     this.looper.setBeatsPerBar(Number((event.target as HTMLSelectElement).value));
+  }
+
+  protected selectDevice(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    void this.input.selectDevice(value || null);
+  }
+
+  protected setInputGain(event: Event): void {
+    this.input.setGain(Number((event.target as HTMLInputElement).value));
+  }
+
+  protected setMonitor(event: Event): void {
+    this.input.setMonitor((event.target as HTMLInputElement).checked);
+  }
+
+  protected setOffset(event: Event): void {
+    this.input.setOffset(Number((event.target as HTMLInputElement).value));
   }
 
   protected setLevel(event: Event): void {

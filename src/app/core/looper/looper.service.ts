@@ -42,7 +42,7 @@ const DEFAULT_SETTINGS: LooperSettings = {
   feedback: 1,
   bpm: 120,
   beatsPerBar: 4,
-  grid: 'bar',
+  grid: 'beat',
 };
 
 function loadSettings(): LooperSettings {
@@ -131,7 +131,8 @@ export class LooperService {
     this.sampleRate = ctx.sampleRate;
     const { level, feedback } = this.settings();
     this.node = new AudioWorkletNode(ctx, 'looper', {
-      numberOfInputs: 1,
+      // 0 : synthés ; 1 : entrée audio externe (compensée en latence).
+      numberOfInputs: 2,
       numberOfOutputs: 1,
       outputChannelCount: [2],
       channelCount: 2,
@@ -142,7 +143,9 @@ export class LooperService {
     });
     this.node.port.onmessage = (event: MessageEvent<LooperReport>) => this.report.set(event.data);
     this.sendGrid();
-    this.audio.mixBus!.connect(this.node).connect(this.audio.outputBus!);
+    this.audio.mixBus!.connect(this.node, 0, 0);
+    this.audio.externalBus!.connect(this.node, 0, 1);
+    this.node.connect(this.audio.outputBus!);
     this.ready.set(true);
   }
 
@@ -156,6 +159,14 @@ export class LooperService {
 
   setFeedback(feedback: number): void {
     this.update({ feedback });
+  }
+
+  /** Retard de l'entrée externe à compenser (s). */
+  setInputLatency(seconds: number): void {
+    this.node?.port.postMessage({
+      type: 'inputLatency',
+      samples: Math.max(0, Math.round(seconds * this.sampleRate)),
+    });
   }
 
   setBpm(bpm: number): void {

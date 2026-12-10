@@ -21,6 +21,10 @@
     [disabled]="looper.state() === 'empty'" (click)="looper.send('undo')">↶</button>
   <button type="button" class="danger" aria-label="Effacer la boucle" title="Effacer la boucle"
     [disabled]="looper.state() === 'empty'" (click)="looper.send('clear')">✕</button>
+  @if (input.on()) {
+    <span class="input-led" [class.clip]="input.clip()" [style.--level]="input.level()"
+      [title]="input.clip() ? 'Entrée audio : saturation !' : 'Entrée audio active'">IN</span>
+  }
   <details class="options" (toggle)="onToggle($event)">
     <summary title="Réglages et pads MIDI du looper">⋯</summary>
     <div class="popover">
@@ -56,6 +60,55 @@
       </div>
       <p class="hint">La première prise est arrondie à la grille : REC en avance → la prise continue jusqu’à la fin de la
         mesure ; en retard → l’excédent est rogné.</p>
+
+      <h3>Entrée audio</h3>
+      <div class="input-row">
+        <button type="button" [class.input-on]="input.on()" [attr.aria-pressed]="input.on()"
+          [disabled]="input.status() === 'unsupported'" (click)="input.toggle()">
+          {{ input.on() ? 'Couper l’entrée' : 'Activer l’entrée' }}
+        </button>
+        <span class="status" [class.bad]="input.status() === 'denied' || input.status() === 'error'">{{ inputStatus() }}</span>
+      </div>
+      @if (input.on()) {
+        @if (input.devices().length > 1) {
+          <label>
+            <span>Périphérique</span>
+            <select aria-label="Périphérique d’entrée" (change)="selectDevice($event)">
+              <option value="" [selected]="!input.settings().deviceId">Par défaut</option>
+              @for (device of input.devices(); track device.id) {
+                <option [value]="device.id" [selected]="device.id === input.settings().deviceId">{{ device.label }}</option>
+              }
+            </select>
+          </label>
+        }
+        <label>
+          <span>Gain d’entrée · {{ gainDb() }}</span>
+          <input type="range" min="0" [max]="input.maxGain" step="0.01" [value]="input.settings().gain"
+            (input)="setInputGain($event)" />
+        </label>
+        <div class="meter" [class.clip]="input.clip()" role="meter" aria-label="Niveau d’entrée" aria-valuemin="0"
+          aria-valuemax="1" [attr.aria-valuenow]="input.level()">
+          <span [style.width.%]="input.level() * 100"></span>
+        </div>
+        <label class="check">
+          <input type="checkbox" [checked]="input.settings().monitor" (change)="setMonitor($event)" />
+          <span>Écouter l’entrée dans les haut-parleurs</span>
+        </label>
+        @if (input.settings().monitor) {
+          <p class="hint warn">Avec le micro de l’appareil et ses haut-parleurs : risque de larsen. Préférer un casque.</p>
+        }
+        <label>
+          <span>
+            Compensation de latence · {{ input.totalMs() ?? '—' }} ms
+            (auto {{ input.autoMs() ?? '—' }} ms {{ input.settings().offsetMs >= 0 ? '+' : '−' }}
+            {{ input.settings().offsetMs < 0 ? -input.settings().offsetMs : input.settings().offsetMs }} ms)
+          </span>
+          <input type="range" [min]="input.minOffset" [max]="input.maxOffset" step="1"
+            [value]="input.settings().offsetMs" (input)="setOffset($event)" />
+        </label>
+        <p class="hint">Si les couches enregistrées à l’entrée arrivent en retard sur la boucle, augmenter la
+          compensation ; en avance, la diminuer.</p>
+      }
 
       <h3>Boucle</h3>
       <label>
