@@ -1,5 +1,14 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AudioContextService } from '../audio/audio-context.service';
+import {
+  LoopGrid,
+  clampBeatsPerBar,
+  clampBpm,
+  formatBars,
+  gridSamples,
+  isLoopGrid,
+  loopBars,
+} from './looper-tempo';
 
 export type LooperState = 'empty' | 'recording' | 'playing' | 'overdubbing' | 'stopped';
 export type LooperCommand = 'recStop' | 'arm' | 'playStop' | 'restart' | 'undo' | 'clear';
@@ -12,6 +21,7 @@ interface LooperReport {
   readonly canUndo: boolean;
   readonly layers: number;
   readonly armed: boolean;
+  readonly finishing: boolean;
 }
 
 /** Durée maximale d'une boucle (s). */
@@ -21,17 +31,35 @@ const STORAGE_KEY = 'ccsynth.looper';
 interface LooperSettings {
   readonly level: number;
   readonly feedback: number;
+  /** Tempo de la grille (BPM). */
+  readonly bpm: number;
+  readonly beatsPerBar: number;
+  readonly grid: LoopGrid;
 }
+
+const DEFAULT_SETTINGS: LooperSettings = {
+  level: 1,
+  feedback: 1,
+  bpm: 120,
+  beatsPerBar: 4,
+  grid: 'bar',
+};
 
 function loadSettings(): LooperSettings {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<LooperSettings>;
     return {
-      level: typeof raw.level === 'number' ? raw.level : 1,
-      feedback: typeof raw.feedback === 'number' ? raw.feedback : 1,
+      level: typeof raw.level === 'number' ? raw.level : DEFAULT_SETTINGS.level,
+      feedback: typeof raw.feedback === 'number' ? raw.feedback : DEFAULT_SETTINGS.feedback,
+      bpm: typeof raw.bpm === 'number' ? clampBpm(raw.bpm) : DEFAULT_SETTINGS.bpm,
+      beatsPerBar:
+        typeof raw.beatsPerBar === 'number'
+          ? clampBeatsPerBar(raw.beatsPerBar)
+          : DEFAULT_SETTINGS.beatsPerBar,
+      grid: isLoopGrid(raw.grid) ? raw.grid : DEFAULT_SETTINGS.grid,
     };
   } catch {
-    return { level: 1, feedback: 1 };
+    return DEFAULT_SETTINGS;
   }
 }
 
@@ -43,6 +71,7 @@ const EMPTY: LooperReport = {
   canUndo: false,
   layers: 0,
   armed: false,
+  finishing: false,
 };
 
 /**
@@ -68,6 +97,20 @@ export class LooperService {
   readonly armed = computed(() => this.report().armed);
   readonly level = computed(() => this.settings().level);
   readonly feedback = computed(() => this.settings().feedback);
+  readonly bpm = computed(() => this.settings().bpm);
+  readonly beatsPerBar = computed(() => this.settings().beatsPerBar);
+  readonly grid = computed(() => this.settings().grid);
+  /** Fin de première prise demandée, en attente de la fin de la grille. */
+  readonly finishing = computed(() => this.report().finishing);
+  /** Longueur en mesures (« 4 mes. ») si la boucle tombe juste sur le tempo. */
+  readonly barsLabel = computed(() => {
+    const { bpm, beatsPerBar, grid } = this.settings();
+    const r = this.report();
+    if (grid === 'free' || r.state === 'recording') {
+      return null;
+    }
+    return formatBars(loopBars(r.length, bpm, beatsPerBar, this.sampleRate), beatsPerBar);
+  });
   /** Avancement dans la boucle (0..1) ; en enregistrement, remplissage de la mémoire. */
   readonly progress = computed(() => {
     const r = this.report();
@@ -98,6 +141,7 @@ export class LooperService {
       processorOptions: { maxSeconds: MAX_SECONDS },
     });
     this.node.port.onmessage = (event: MessageEvent<LooperReport>) => this.report.set(event.data);
+    this.sendGrid();
     this.audio.mixBus!.connect(this.node).connect(this.audio.outputBus!);
     this.ready.set(true);
   }
@@ -114,6 +158,27 @@ export class LooperService {
     this.update({ feedback });
   }
 
+  setBpm(bpm: number): void {
+    this.update({ bpm: clampBpm(bpm) });
+  }
+
+  setBeatsPerBar(beatsPerBar: number): void {
+    this.update({ beatsPerBar: clampBeatsPerBar(beatsPerBar) });
+  }
+
+  setGrid(grid: LoopGrid): void {
+    this.update({ grid });
+  }
+
+  /** Transmet la grille au worklet (elle s'applique à la prochaine première prise). */
+  private sendGrid(): void {
+    const { grid, bpm, beatsPerBar } = this.settings();
+    this.node?.port.postMessage({
+      type: 'grid',
+      samples: gridSamples(grid, bpm, beatsPerBar, this.sampleRate),
+    });
+  }
+
   private update(change: Partial<LooperSettings>): void {
     const next = { ...this.settings(), ...change };
     this.settings.set(next);
@@ -121,6 +186,7 @@ export class LooperService {
       const now = this.node.context.currentTime;
       this.node.parameters.get('level')!.setTargetAtTime(next.level, now, 0.02);
       this.node.parameters.get('feedback')!.setValueAtTime(next.feedback, now);
+      this.sendGrid();
     }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));

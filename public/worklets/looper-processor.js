@@ -14,6 +14,10 @@
  *   undo    : retire la couche du dessus de la pile (plusieurs niveaux) ;
  *             sur la boucle de base, efface tout (retour à zéro)
  *   clear
+ *   { type: 'grid', samples } : grille de quantisation de la première prise
+ *             (0 = libre). La longueur est arrondie au multiple le plus proche :
+ *             en avance, la prise continue jusqu'à la fin de la grille ; en
+ *             retard, l'excédent est rogné et la boucle repart en mesure.
  * Le processeur renvoie son état ~30 fois par seconde.
  */
 
@@ -68,7 +72,20 @@ class LooperProcessor extends AudioWorkletProcessor {
     /** Nouvelle couche préparée : le prochain REC l'enregistre par-dessus. */
     this.armed = false;
 
-    this.port.onmessage = (event) => this.command(event.data.type);
+    /** Grille de quantisation de la première prise (échantillons ; 0 = libre). */
+    this.gridSamples = 0;
+    /** Fin de prise demandée en avance : on enregistre jusqu'à cette longueur. */
+    this.closeAt = 0;
+
+    this.port.onmessage = (event) => {
+      const data = event.data;
+      if (data.type === 'grid') {
+        this.gridSamples = Math.max(0, Math.floor(data.samples) || 0);
+        this.report();
+      } else {
+        this.command(data.type);
+      }
+    };
   }
 
   command(type) {
@@ -134,6 +151,7 @@ class LooperProcessor extends AudioWorkletProcessor {
         this.length = 0;
         this.position = 0;
         this.closing = 0;
+        this.closeAt = 0;
         this.resetHistory();
         break;
     }
@@ -145,6 +163,7 @@ class LooperProcessor extends AudioWorkletProcessor {
 
   startRecording() {
     this.resetHistory();
+    this.closeAt = 0;
     this.buffers[0].fill(0);
     this.buffers[1].fill(0);
     this.length = 0;
@@ -154,9 +173,45 @@ class LooperProcessor extends AudioWorkletProcessor {
 
   /** Fin de la première prise : la boucle repart au début, jointure fondue. */
   closeLoop() {
-    this.length = Math.max(1, this.position);
-    this.position = 0;
-    this.closing = Math.min(this.seam, this.length);
+    const grid = this.gridSamples;
+    if (grid <= 0) {
+      this.finishTake(this.position);
+      return;
+    }
+    // Longueur arrondie au multiple de la grille le plus proche (au moins un).
+    let units = Math.max(1, Math.round(this.position / grid));
+    while (units > 1 && units * grid > this.capacity) {
+      units--;
+    }
+    const target = Math.min(units * grid, this.capacity);
+    if (target > this.position) {
+      // Frappe en avance : la prise continue jusqu'à la fin de la grille.
+      this.closeAt = target;
+      return;
+    }
+    // Frappe en retard : l'excédent déjà enregistré devient le début du tour suivant.
+    this.finishTake(target);
+  }
+
+  /**
+   * Fixe la longueur de la boucle et la fait jouer. Les échantillons déjà
+   * enregistrés au-delà (frappe en retard) sont fondus dans le début de la
+   * boucle et la lecture reprend à la bonne place, pour rester en mesure.
+   */
+  finishTake(length) {
+    const [bufL, bufR] = this.buffers;
+    this.length = Math.max(1, length);
+    const excess = Math.max(0, this.position - this.length);
+    const blended = Math.min(excess, this.seam, this.length);
+    for (let i = 0; i < blended; i++) {
+      const t = i / this.seam;
+      bufL[i] = bufL[i] * t + bufL[this.length + i] * (1 - t);
+      bufR[i] = bufR[i] * t + bufR[this.length + i] * (1 - t);
+    }
+    this.position = excess % this.length;
+    // Le reste du fondu se fait en direct, avec le jeu qui continue.
+    this.closing = excess < this.seam ? Math.min(this.seam - excess, this.length - this.position) : 0;
+    this.closeAt = 0;
     this.amp = 1;
     this.state = 'playing';
   }
@@ -221,6 +276,8 @@ class LooperProcessor extends AudioWorkletProcessor {
       /** Couches dans la pile (la boucle de base comprise). */
       layers: this.length > 0 && this.state !== 'recording' ? this.undoStack.length + 1 : 0,
       armed: this.armed,
+      /** Fin de prise demandée, en attente de la fin de la grille. */
+      finishing: this.closeAt > 0,
     });
   }
 
@@ -247,7 +304,10 @@ class LooperProcessor extends AudioWorkletProcessor {
         outL[i] = 0;
         outR[i] = 0;
         this.position++;
-        if (this.position >= this.capacity) {
+        if (this.closeAt > 0 && this.position >= this.closeAt) {
+          this.finishTake(this.closeAt);
+          this.report();
+        } else if (this.position >= this.capacity) {
           this.closeLoop();
           this.report();
         }

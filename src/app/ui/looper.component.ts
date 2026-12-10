@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { LOOPER_PADS } from '../core/looper/looper-pads';
 import { LooperPadsService } from '../core/looper/looper-pads.service';
+import { BEATS_PER_BAR, LOOP_GRIDS, MAX_BPM, MIN_BPM, isLoopGrid } from '../core/looper/looper-tempo';
 import { LooperService } from '../core/looper/looper.service';
+import { ModularPatchStore } from '../core/modular/modular-patch.store';
 
 /**
  * Barre du looper global : REC lance / termine un enregistrement, + COUCHE
@@ -19,6 +21,16 @@ export class LooperComponent {
   protected readonly looper = inject(LooperService);
   protected readonly pads = inject(LooperPadsService);
   protected readonly padDefs = LOOPER_PADS;
+  protected readonly grids = LOOP_GRIDS;
+  protected readonly beatChoices = BEATS_PER_BAR;
+  protected readonly minBpm = MIN_BPM;
+  protected readonly maxBpm = MAX_BPM;
+  private readonly modular = inject(ModularPatchStore);
+  /** Tempo du premier séquenceur du rack modulaire, s'il y en a un. */
+  protected readonly seqTempo = computed(() => {
+    const seq = this.modular.patch().modules.find((m) => m.kind === 'seq');
+    return seq ? Math.round(seq.params['tempo']) : null;
+  });
   protected readonly recording = computed(() => {
     const state = this.looper.state();
     return state === 'recording' || state === 'overdubbing';
@@ -34,7 +46,9 @@ export class LooperComponent {
   protected readonly recTitle = computed(() => {
     const state = this.looper.state();
     if (state === 'recording') {
-      return 'Terminer la boucle et la jouer';
+      return this.looper.finishing()
+        ? 'Fin de la prise à la fin de la mesure…'
+        : 'Terminer la boucle et la jouer';
     }
     if (state === 'overdubbing') {
       return 'Terminer la couche';
@@ -48,7 +62,10 @@ export class LooperComponent {
   });
   protected readonly time = computed(() => {
     const seconds = this.looper.seconds();
-    return this.looper.state() === 'empty' ? '—' : `${seconds.toFixed(1)} s`;
+    if (this.looper.state() === 'empty') {
+      return '—';
+    }
+    return this.looper.barsLabel() ?? `${seconds.toFixed(1)} s`;
   });
 
   /** Fermeture du menu : un apprentissage en cours est abandonné. */
@@ -56,6 +73,27 @@ export class LooperComponent {
     if (!(event.target as HTMLDetailsElement).open) {
       this.pads.cancelLearn();
     }
+  }
+
+  protected setBpm(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.looper.setBpm(Number(input.value));
+    input.value = String(this.looper.bpm());
+  }
+
+  protected nudgeBpm(delta: number): void {
+    this.looper.setBpm(this.looper.bpm() + delta);
+  }
+
+  protected setGrid(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (isLoopGrid(value)) {
+      this.looper.setGrid(value);
+    }
+  }
+
+  protected setBeatsPerBar(event: Event): void {
+    this.looper.setBeatsPerBar(Number((event.target as HTMLSelectElement).value));
   }
 
   protected setLevel(event: Event): void {

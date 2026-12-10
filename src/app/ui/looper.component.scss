@@ -78,7 +78,8 @@ button:disabled {
   }
 }
 
-/* Couche préparée : clignote en attendant REC. */
+/* Couche préparée, ou fin de prise en attente de la mesure : clignote. */
+.rec.finishing,
 .dub.on {
   animation: armed 0.9s ease-in-out infinite alternate;
 }
@@ -122,6 +123,9 @@ button:disabled {
   left: 0;
   width: 320px;
   max-width: calc(100vw - 24px);
+  /* Écran du Fold en paysage : le menu défile plutôt que de déborder. */
+  max-height: calc(100dvh - 140px);
+  overflow-y: auto;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -144,10 +148,58 @@ button:disabled {
   }
 }
 
+.tempo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  input {
+    width: 56px;
+    font: inherit;
+    text-align: center;
+    color: #e8e8ec;
+    background: #23252c;
+    border: 1px solid #3a3d47;
+    border-radius: 6px;
+    padding: 4px;
+    box-sizing: border-box;
+    min-height: 32px;
+  }
+
+  .unit {
+    color: #a9abb5;
+    font-size: 12px;
+  }
+
+  select {
+    font: inherit;
+    color: #e8e8ec;
+    background: #23252c;
+    border: 1px solid #3a3d47;
+    border-radius: 6px;
+    padding: 4px 6px;
+    min-height: 32px;
+  }
+}
+
+.popover label.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
 h3 {
   margin: 4px 0 0;
   padding-top: 8px;
   border-top: 1px solid #2c2e36;
+
+  &.first {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
+
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;

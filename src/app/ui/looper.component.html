@@ -1,5 +1,5 @@
 <div class="looper" role="group" aria-label="Looper" [attr.data-state]="looper.state()">
-  <button type="button" class="ctl rec" [class.on]="recording()" [style.--progress]="recording() ? looper.progress() : 0"
+  <button type="button" class="ctl rec" [class.on]="recording()" [class.finishing]="looper.finishing()" [style.--progress]="recording() ? looper.progress() : 0"
     [disabled]="!looper.ready()" [title]="recTitle()" [attr.aria-label]="recTitle()" (click)="looper.send('recStop')">
     ● REC
   </button>
@@ -24,6 +24,40 @@
   <details class="options" (toggle)="onToggle($event)">
     <summary title="Réglages et pads MIDI du looper">⋯</summary>
     <div class="popover">
+      <h3 class="first">Tempo</h3>
+      <div class="tempo">
+        <button type="button" aria-label="Tempo −1" (click)="nudgeBpm(-1)">−</button>
+        <input type="number" inputmode="numeric" aria-label="Tempo (BPM)" [min]="minBpm" [max]="maxBpm" step="1"
+          [value]="looper.bpm()" (change)="setBpm($event)" />
+        <span class="unit">BPM</span>
+        <button type="button" aria-label="Tempo +1" (click)="nudgeBpm(1)">+</button>
+        <button type="button" [disabled]="seqTempo() === null" (click)="looper.setBpm(seqTempo()!)"
+          [title]="seqTempo() === null ? 'Aucun séquenceur dans le rack modulaire' : 'Reprendre le tempo du séquenceur'">
+          Séq.{{ seqTempo() === null ? '' : ' ' + seqTempo() }}
+        </button>
+      </div>
+      <div class="tempo">
+        <label class="inline">
+          <span>Caler sur</span>
+          <select aria-label="Grille de la boucle" (change)="setGrid($event)">
+            @for (grid of grids; track grid.id) {
+              <option [value]="grid.id" [selected]="grid.id === looper.grid()">{{ grid.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="inline">
+          <span>Mesure</span>
+          <select aria-label="Temps par mesure" (change)="setBeatsPerBar($event)">
+            @for (beats of beatChoices; track beats) {
+              <option [value]="beats" [selected]="beats === looper.beatsPerBar()">{{ beats }}/4</option>
+            }
+          </select>
+        </label>
+      </div>
+      <p class="hint">La première prise est arrondie à la grille : REC en avance → la prise continue jusqu’à la fin de la
+        mesure ; en retard → l’excédent est rogné.</p>
+
+      <h3>Boucle</h3>
       <label>
         <span>Volume boucle</span>
         <input type="range" min="0" max="1.5" step="0.01" [value]="looper.level()" (input)="setLevel($event)" />
